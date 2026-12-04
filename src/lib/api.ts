@@ -156,6 +156,7 @@ export interface SystemCommandItem {
 
 export interface RunCommandOptions {
   run_as_admin?: boolean;
+  copy_link?: boolean;
   args?: string;
 }
 
@@ -194,12 +195,14 @@ export const api = {
     invoke<RunResult>("run_command", {
       name,
       runAsAdmin: options?.run_as_admin,
+      copyLink: options?.copy_link,
       args: options?.args,
     }),
   executeCommand: (name: string, options?: RunCommandOptions) =>
     invoke<RunResult>("run_command", {
       name,
       runAsAdmin: options?.run_as_admin,
+      copyLink: options?.copy_link,
       args: options?.args,
     }),
   listSystemCommands: () => invoke<SystemCommandItem[]>("list_system_commands"),
@@ -229,6 +232,8 @@ export const api = {
 
   closeWindow: () => invoke<void>("close_window"),
   minimizeWindow: () => invoke<void>("minimize_window"),
+  restorePreviousWindow: (restoreFocus = true) =>
+    invoke<void>("restore_previous_window_or_minimize", { restoreFocus }),
   fetchFavicon: (url: string) => invoke<string>("fetch_favicon", { url }),
   extractExeIcon: (path: string) => invoke<string>("extract_exe_icon", { path }),
   importCustomIcon: (sourcePath: string) =>

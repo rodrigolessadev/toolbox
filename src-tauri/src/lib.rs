@@ -13,6 +13,7 @@ pub mod plugin;
 pub mod protocol;
 pub mod runtimes;
 pub mod system_commands;
+pub mod window_focus;
 pub mod wsl;
 
 
@@ -362,6 +363,7 @@ pub fn run() {
 
             // Registra HistoryStore como fallback gerenciado
             app.manage(HistoryStore::new(history_path));
+            app.manage(window_focus::PreviousWindowState::default());
 
             // Atalho global: Ctrl+Space traz a janela para o primeiro plano
             let shortcut = Shortcut::new(
@@ -379,6 +381,11 @@ pub fn run() {
                 move |_app, _scut, event| {
                     if event.state == ShortcutState::Pressed {
                         if let Some(window) = app_handle_ctrl.get_webview_window("main") {
+                            #[cfg(target_os = "windows")]
+                            if let Some(focus_state) = app_handle_ctrl.try_state::<window_focus::PreviousWindowState>() {
+                                let self_hwnd = window.hwnd().ok().map(|h| h.0 as isize);
+                                window_focus::capture_foreground_window(&focus_state, self_hwnd);
+                            }
                             let _ = window.unminimize();
                             let _ = window.show();
                             let _ = window.set_focus();
@@ -397,6 +404,11 @@ pub fn run() {
                     move |_app, _scut, event| {
                         if event.state == ShortcutState::Pressed {
                             if let Some(window) = app_handle_alt.get_webview_window("main") {
+                                #[cfg(target_os = "windows")]
+                                if let Some(focus_state) = app_handle_alt.try_state::<window_focus::PreviousWindowState>() {
+                                    let self_hwnd = window.hwnd().ok().map(|h| h.0 as isize);
+                                    window_focus::capture_foreground_window(&focus_state, self_hwnd);
+                                }
                                 let _ = window.unminimize();
                                 let _ = window.show();
                                 let _ = window.set_focus();
@@ -454,6 +466,7 @@ pub fn run() {
             paths::show_window,
             paths::close_window,
             paths::minimize_window,
+            window_focus::restore_previous_window_or_minimize,
             paths::get_theme,
             paths::set_theme,
             marketplace::fetch_catalog,

@@ -84,6 +84,7 @@ export default function App() {
   const [query, setQuery]               = useState("");
   const [activeIndex, setActiveIndex]   = useState(0);
   const [tab, setTab]                   = useState<Tab>("all");
+  const contentRef                      = useRef<HTMLElement>(null);
   const [editingCommand, setEditingCommand] = useState<{ name: string; entry: CommandEntry } | null>(null);
 
   const { commands, reload } = useCommands();
@@ -322,11 +323,16 @@ export default function App() {
   }, [commands, query, tab, enableSystemCommands, systemCommands]);
 
   useEffect(() => {
-    setActiveIndex((i) => (i >= filtered.length ? Math.max(0, filtered.length - 1) : i));
+    setActiveIndex(0);
+    contentRef.current?.scrollTo?.({ top: 0 });
+  }, [query, tab]);
+
+  useEffect(() => {
+    setActiveIndex((i) => (filtered.length === 0 ? 0 : Math.min(i, filtered.length - 1)));
   }, [filtered.length]);
 
   // ───── execute ─────
-  const execute = useCallback(async (name: string, options?: { run_as_admin?: boolean; args?: string }) => {
+  const execute = useCallback(async (name: string, options?: { run_as_admin?: boolean; copy_link?: boolean; args?: string }) => {
     try {
       let targetName = name;
       let effectiveArgs = options?.args;
@@ -340,19 +346,31 @@ export default function App() {
 
       const result = await api.runCommand(targetName, {
         run_as_admin: options?.run_as_admin,
+        copy_link: options?.copy_link,
         args: effectiveArgs,
       });
 
       if (result.ok) {
         push(result.message ?? `Comando "${name}" executado.`, "success");
+        setQuery("");
+        setActiveIndex(0);
+        contentRef.current?.scrollTo?.({ top: 0 });
       } else if (result.message) {
         push(result.message, "info");
       }
       await reloadHistory();
+
+      if (result.ok) {
+        const entryType = commands[targetName]?.type;
+        const isSilentAction = entryType === "clipboard" || options?.copy_link === true;
+        await api.restorePreviousWindow(isSilentAction).catch(() =>
+          api.minimizeWindow().catch(() => {})
+        );
+      }
     } catch (e) {
       push(`Falha ao executar "${name}": ${e instanceof Error ? e.message : String(e)}`, "error");
     }
-  }, [query, reloadHistory, push]);
+  }, [commands, query, reloadHistory, push]);
 
   // ───── Teclado ─────
   useEffect(() => {
@@ -368,6 +386,8 @@ export default function App() {
         if (showAdd)              { setShowAdd(false);              return; }
         if (showSettings)         { setShowSettings(false);         return; }
         setQuery("");
+        setActiveIndex(0);
+        contentRef.current?.scrollTo?.({ top: 0 });
         inputRef.current?.focus();
         return;
       }
@@ -393,8 +413,13 @@ export default function App() {
       } else if (e.key === "Enter") {
         if (filtered.length > 0 && activeIndex >= 0 && activeIndex < filtered.length) {
           e.preventDefault();
-          const runAsAdmin = Boolean(e.ctrlKey);
-          execute(filtered[activeIndex][0], { run_as_admin: runAsAdmin });
+          const [cmdName, cmdEntry] = filtered[activeIndex];
+          const isCtrl = Boolean(e.ctrlKey);
+          const execOptions =
+            cmdEntry.type === "link"
+              ? { copy_link: isCtrl }
+              : { run_as_admin: isCtrl };
+          execute(cmdName, execOptions);
         }
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
@@ -412,15 +437,24 @@ export default function App() {
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       if (tab === "history") return;
-      const runAsAdmin = Boolean(e.ctrlKey);
+      const isCtrl = Boolean(e.ctrlKey);
       if (filtered.length > 0 && activeIndex >= 0 && activeIndex < filtered.length) {
         e.preventDefault();
-        execute(filtered[activeIndex][0], { run_as_admin: runAsAdmin });
-        setQuery("");
+        const [cmdName, cmdEntry] = filtered[activeIndex];
+        const execOptions =
+          cmdEntry.type === "link"
+            ? { copy_link: isCtrl }
+            : { run_as_admin: isCtrl };
+        execute(cmdName, execOptions);
       } else if (query.trim()) {
         e.preventDefault();
-        execute(query.trim(), { run_as_admin: runAsAdmin });
-        setQuery("");
+        const trimmed = query.trim();
+        const exactEntry = commands[trimmed];
+        const execOptions =
+          exactEntry?.type === "link"
+            ? { copy_link: isCtrl }
+            : { run_as_admin: isCtrl };
+        execute(trimmed, execOptions);
       }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -651,7 +685,7 @@ export default function App() {
       </div>
 
       {/* ── Conteúdo ── */}
-      <main className="app__content">
+      <main ref={contentRef} className="app__content">
         {tab === "history" ? (
           <HistoryPanel
             history={history}
@@ -705,18 +739,44 @@ export default function App() {
 
       {/* ── Barra de Atalhos / Dicas de Ação (Action Hints) ── */}
       <footer className="app__action-hints" aria-label="Atalhos de teclado disponíveis">
-        <div className="app__action-hint">
-          <kbd className="app__kbd">↵ Enter</kbd>
-          <span>Abrir</span>
-        </div>
-        <div className="app__action-hint">
-          <kbd className="app__kbd">Ctrl + Shift + Enter</kbd>
-          <span>Executar como Admin</span>
-        </div>
-        <div className="app__action-hint">
-          <kbd className="app__kbd">Esc</kbd>
-          <span>Fechar</span>
-        </div>
+        {(() => {
+          const activeEntry = filtered[activeIndex]?.[1];
+          const primaryLabel =
+            activeEntry?.type === "link"
+              ? "Abrir link"
+              : activeEntry?.type === "clipboard"
+                ? "Copiar"
+                : activeEntry?.type === "plugin"
+                  ? "Abrir plugin"
+                  : activeEntry?.type === "script"
+                    ? "Executar"
+                    : "Abrir";
+
+          return (
+            <>
+              <div className="app__action-hint">
+                <kbd className="app__kbd">↵ Enter</kbd>
+                <span>{primaryLabel}</span>
+              </div>
+              {activeEntry?.type === "link" && (
+                <div className="app__action-hint">
+                  <kbd className="app__kbd">Ctrl + Enter</kbd>
+                  <span>Copiar link</span>
+                </div>
+              )}
+              {(!activeEntry || activeEntry.type === "application" || activeEntry.type === "script") && (
+                <div className="app__action-hint">
+                  <kbd className="app__kbd">Ctrl + Enter</kbd>
+                  <span>Executar como Admin</span>
+                </div>
+              )}
+              <div className="app__action-hint">
+                <kbd className="app__kbd">Esc</kbd>
+                <span>Fechar</span>
+              </div>
+            </>
+          );
+        })()}
       </footer>
 
       {/* ── Modais ── */}

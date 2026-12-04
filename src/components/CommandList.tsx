@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CommandEntry } from "../lib/api";
 import { CommandItem } from "./CommandItem";
 
@@ -24,6 +25,13 @@ export function CommandList({
   onDelete,
   emptyMessage,
 }: Props) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const el = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    el?.scrollIntoView?.({ block: "nearest" });
+  }, [activeIndex, items.length]);
+
   if (items.length === 0) {
     return (
       <div className="command-list command-list--empty">
@@ -34,7 +42,7 @@ export function CommandList({
   }
 
   return (
-    <ul className="command-list" role="listbox">
+    <ul ref={listRef} className="command-list" role="listbox">
       {items.map(([name, entry, isSystem], idx) => {
         let pluginIcon: string | undefined;
         if (entry.type === "plugin" && pluginIcons) {
