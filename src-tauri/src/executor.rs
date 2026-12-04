@@ -30,6 +30,7 @@ pub struct PluginInfo {
 pub fn run_command(
     name: String,
     run_as_admin: Option<bool>,
+    copy_link: Option<bool>,
     args: Option<String>,
     app: AppHandle,
     db: State<'_, DatabaseManager>,
@@ -56,7 +57,7 @@ pub fn run_command(
                 e.args = Some(combined);
             }
             let res = match &e.kind {
-                CommandType::Link => run_link(&app, &e),
+                CommandType::Link => run_link(&app, &name, &e, copy_link.unwrap_or(false)),
                 CommandType::Application => run_application(&e),
                 CommandType::Plugin => run_plugin(&app, &name, &e),
                 CommandType::Script => run_script(&app, &name, &e),
@@ -274,8 +275,27 @@ pub fn build_wsl_link_command(url: &str) -> Command {
     cmd
 }
 
-fn run_link(app: &AppHandle, entry: &CommandEntry) -> Result<RunResult, String> {
+fn copy_link_url(name: &str, entry: &CommandEntry) -> Result<RunResult, String> {
+    let url = entry.url.as_deref().map(str::trim).unwrap_or("");
+    if url.is_empty() {
+        return Err("Link sem URL válida".to_string());
+    }
+    set_clipboard_text(url)?;
+    Ok(RunResult {
+        ok: true,
+        message: Some(format!("Link \"{}\" copiado: {}", name, url)),
+    })
+}
+
+fn run_link(app: &AppHandle, name: &str, entry: &CommandEntry, copy_only: bool) -> Result<RunResult, String> {
+    if copy_only {
+        return copy_link_url(name, entry);
+    }
+
     let url = entry.url.clone().ok_or("Link sem URL")?;
+    if url.trim().is_empty() {
+        return Err("Link sem URL válida".to_string());
+    }
 
     #[cfg(target_os = "linux")]
     if crate::wsl::is_wsl() {
@@ -1099,6 +1119,54 @@ mod tests {
         assert!(res.is_err());
         let err = res.unwrap_err();
         assert!(err.contains("Caminho WSL montado inválido para inicialização via cmd.exe"));
+    }
+
+    #[test]
+    fn test_copy_link_url_rejects_missing_or_empty_url() {
+        let entry_missing = CommandEntry {
+            kind: CommandType::Link,
+            path: None,
+            args: None,
+            run_as_admin: None,
+            script_type: None,
+            script_content: None,
+            text_content: None,
+            description: None,
+            url: None,
+            favorite: false,
+            icon: None,
+            created_at: None,
+        };
+        assert!(copy_link_url("Docs", &entry_missing).is_err());
+
+        let mut entry_blank = entry_missing.clone();
+        entry_blank.url = Some("   ".to_string());
+        assert!(copy_link_url("Docs", &entry_blank).is_err());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn test_copy_link_url_returns_success_message() {
+        let entry = CommandEntry {
+            kind: CommandType::Link,
+            path: None,
+            args: None,
+            run_as_admin: None,
+            script_type: None,
+            script_content: None,
+            text_content: None,
+            description: None,
+            url: Some("https://example.com/docs".to_string()),
+            favorite: false,
+            icon: None,
+            created_at: None,
+        };
+        let res = copy_link_url("Docs", &entry).unwrap();
+        assert!(res.ok);
+        assert_eq!(
+            res.message.as_deref(),
+            Some("Link \"Docs\" copiado: https://example.com/docs")
+        );
     }
 }
 
