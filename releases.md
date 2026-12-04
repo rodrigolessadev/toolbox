@@ -1,3 +1,14 @@
+## v1.36.0 - 2026-12-04 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/Toolbox_1.36.0_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/toolbox_1.36.0_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/Toolbox_1.36.0_amd64.AppImage)
+<details>
+<summary>Ver detalhes da versao</summary>
+
+## [4.25.1] - 2026-12-04
+
+### 🐛 Correções
+- **Suporte a caminhos UNC do WSL no Windows (#124):** Corrigida a falha `ENOENT` em `C:\Windows\package.json` ao executar comandos `npm`/`npx` sobre diretórios do WSL (`\\wsl.localhost\...`), encapsulando automaticamente a execução via `pushd`/`popd` com diretório de trabalho seguro.
+
+</details>
+
 ## v1.35.6 - 2026-09-15 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.35.6/Toolbox_1.35.6_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.35.6/toolbox_1.35.6_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.35.6/Toolbox_1.35.6_amd64.AppImage)
 <details>
 <summary>Ver detalhes da versao</summary>

@@ -1,3 +1,11 @@
+## v1.36.0 - 2026-12-04
+
+## [4.25.1] - 2026-12-04
+
+### 🐛 Correções
+- **Suporte a caminhos UNC do WSL no Windows (#124):** Corrigida a falha `ENOENT` em `C:\Windows\package.json` ao executar comandos `npm`/`npx` sobre diretórios do WSL (`\\wsl.localhost\...`), encapsulando automaticamente a execução via `pushd`/`popd` com diretório de trabalho seguro.
+
+
 ## v1.35.6 - 2026-09-15
 
 - # Toolbox v1.35.6
