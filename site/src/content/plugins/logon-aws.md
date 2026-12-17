@@ -1,44 +1,66 @@
 ---
 id: "logon-aws"
 name: "Logon AWS & Port Forwarding"
-description: "Logon AWS SSO no navegador padrão e túneis SSM com fluxo One-Click Connect e ícone dinâmico na barra de tarefas."
-version: "1.3.6"
+description: "Logon AWS SSO no navegador padrão, túneis SSM One-Click e credenciais temporárias IAM RDS com opção integrada ao Toolbox ou instalador Windows standalone."
+version: "1.7.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "logon-aws"
 icon: "cloud-cog"
-tags: ["aws", "ssm", "sso", "tunnel", "port-forwarding", "database"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/logon-aws-1.3.6/logon-aws.zip"
-updated_at: "2026-08-31"
+tags: ["aws", "ssm", "sso", "rds", "iam", "tunnel", "port-forwarding", "database", "standalone"]
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/logon-aws-1.7.0/logon-aws.zip"
+updated_at: "2026-12-17"
+has_standalone_windows: true
 ---
 
 # ☁️ Logon AWS & Port Forwarding (SSM)
 
-O **Logon AWS & Port Forwarding** simplifica a autenticação corporativa via **AWS IAM Identity Center (SSO)** e o gerenciamento de túneis seguros via **AWS Systems Manager (SSM)** para acesso direto a bancos de dados privados (RDS, Aurora, DocumentDB) e instâncias EC2.
+O **Logon AWS & Port Forwarding** simplifica a autenticação corporativa via **AWS IAM Identity Center (SSO)**, o gerenciamento de túneis seguros via **AWS Systems Manager (SSM)** e a geração de **credenciais temporárias IAM para PostgreSQL/RDS** (DBeaver).
 
 ---
 
-## 🚀 Como Abrir o Plugin
+## 📦 Formas de Instalação
+
+### Opção 1 — Instalador Windows Standalone (`.exe`)
+Ideal para quem deseja utilizar o **Logon AWS** diretamente no Windows sem instalar Python nem o aplicativo Toolbox:
+
+1. Baixe o instalador `LogonAWS-Setup-X.Y.Z.exe` pelos botões acima ou pela página [Download](/download).
+2. Execute o instalador normalmente (instalação por usuário em `%LOCALAPPDATA%\LogonAWS`, **sem exigir privilégios de Administrador**).
+3. Abra pelo Menu Iniciar (**Logon AWS & Port Forwarding**).
+4. **Atualização automática integrada:** quando uma nova versão é publicada no Marketplace, o aplicativo notifica no topo da janela e atualiza silenciosamente mantendo seus perfis e hosts RDS.
+
+### Opção 2 — Plugin Integrado via Toolbox Marketplace (`.zip`)
+Para quem já utiliza o launcher **Toolbox**:
 
 1. Abra o **Toolbox** (`Ctrl + Space`).
-2. Digite `logon-aws` e pressione `Enter`.
+2. Instale pelo **Marketplace de Plugins** (ou importe o `.zip`) e abra digitando `logon-aws` + `Enter`.
+3. As atualizações passam a ser gerenciadas diretamente pelo Marketplace do Toolbox.
+
+> **Dados compartilhados:** tanto a versão standalone quanto o plugin integrado utilizam o mesmo banco SQLite Central do Toolbox (`%APPDATA%\com.toolbox.desktop\toolbox.db`), preservando perfis, apelidos e hosts RDS entre ambos.
+
+---
+
+## ⚙️ Pré-requisitos no Sistema
+
+O aplicativo verifica os utilitários externos automaticamente ao abrir e exibe um banner orientativo caso algum esteja ausente no `PATH`:
+
+- **AWS CLI v2** (`aws`) configurado com seus perfis SSO em `~/.aws/config`
+- **AWS Session Manager Plugin** (`session-manager-plugin`)
 
 ---
 
 ## 📖 Principais Funcionalidades
 
-### 1. Logon AWS SSO no Navegador Padrão
-- Inicie a sessão SSO sem precisar abrir o terminal nem digitar comandos manuais (`aws sso login`).
-- O plugin aciona automaticamente o fluxo OAuth no seu navegador padrão e monitora a expiração do token STS em tempo real.
+### 1. Logon AWS SSO Persistente & Túnel SSM One-Click
+- Valida a sessão ativa via AWS STS (`aws sts get-caller-identity --output json`) antes de abrir o navegador.
+- Caso expirada, aciona o fluxo `aws sso login` no navegador padrão e inicia o túnel SSM (`AWS-StartPortForwardingSessionToRemoteHost` / EC2 `SSH Tunneling Instance`) em uma única ação.
+- Persiste **Porta Local**, **Região AWS** e último profile de forma global no SQLite Central, mantendo o túnel ativo ao consultar credenciais de múltiplos bancos.
 
-### 2. Fluxo One-Click Connect
-- Conecte instantaneamente a túneis configurados previamente: o plugin valida se a sessão SSO está ativa, realiza o login automático se necessário e inicia o encaminhamento de portas (`port-forwarding`) em uma única ação.
+### 2. Credenciais Temporárias IAM RDS (Multi-Perfil + DBeaver)
+- Descobre automaticamente os profiles configurados em `~/.aws/config` (ignorando seções auxiliares `[sso-session ...]`) e exibe blocos individuais por banco.
+- Permite configurar **Apelido amigável**, **Host RDS** e **Porta RDS** com **auto-save** imediato, além de destacar visualmente o **nome curto do host** (ex.: `hcm-seniorx-db-0-rr`).
+- Gera `UserId` via STS (`AROA...:usuario`) e token IAM RDS válido por **15 minutos** (`aws rds generate-db-auth-token`) em memória, sem nunca gravar o token em disco ou exibi-lo nos logs, com cópia em 1 clique e contador regressivo independente por profile.
 
-### 3. Ícone Dinâmico na Barra de Tarefas & Bandeja
-- O ícone do plugin na barra de tarefas e na bandeja do Windows (*System Tray*) reflete o estado dos túneis:
-  - 🟢 **Verde:** Túnel ativo e pronto para tráfego local.
-  - 🟡 **Amarelo:** Estabelecendo conexão ou autenticando SSO.
-  - ⚪ **Cinza:** Desconectado / Inativo.
-
-### 4. Encerramento Limpo de Processos
-- Ao fechar a janela ou clicar em "Desconectar", todas as árvores de processos `aws.exe` e `session-manager-plugin.exe` são finalizadas de forma graciosa, liberando as portas locais imediatamente.
+### 3. Ícone Dinâmico & Encerramento Limpo de Processos
+- O ícone na barra de tarefas no Windows reflete o estado real do túnel SSM (**conectado** / **desconectado**).
+- Ao fechar a janela ou clicar em **Desconectar**, toda a árvore de processos `aws.exe` e `session-manager-plugin.exe` é encerrada com segurança, liberando a porta local imediatamente.

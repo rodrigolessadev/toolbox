@@ -4,6 +4,13 @@
  */
 
 const GITHUB_API = 'https://api.github.com';
+const PLUGINS_REPO = 'rodrigolessadev/toolbox-plugins';
+const PLUGINS_CATALOG_RAW_URL =
+  'https://raw.githubusercontent.com/rodrigolessadev/toolbox-plugins/main/catalog.json';
+
+const STANDALONE_INSTALLER_PREFIX: Record<string, string> = {
+  'logon-aws': 'LogonAWS-Setup',
+};
 
 export interface ReleaseAsset {
   name: string;
@@ -115,6 +122,126 @@ export async function fetchAllReleases(perPage = 20): Promise<Release[]> {
   }
 
   return (await res.json()) as Release[];
+}
+
+export interface PluginStandaloneRelease {
+  plugin_id: string;
+  version: string;
+  tag_name: string;
+  html_url: string;
+  published_at: string;
+  installer_asset: ReleaseAsset | null;
+  zip_asset: ReleaseAsset | null;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function parsePluginReleaseVersion(tagName: string, pluginId: string): string | null {
+  const normalized = tagName.trim().replace(/^v/i, '');
+  const pattern = new RegExp(`^${escapeRegExp(pluginId)}-(\\d+\\.\\d+\\.\\d+)$`);
+  const match = normalized.match(pattern);
+  return match ? match[1] : null;
+}
+
+function pickInstallerAsset(assets: ReleaseAsset[]): ReleaseAsset | null {
+  return (
+    assets.find((a) => /setup.*\.exe$/i.test(a.name)) ||
+    assets.find((a) => /\.exe$/i.test(a.name)) ||
+    null
+  );
+}
+
+function pickZipAsset(assets: ReleaseAsset[], pluginId: string): ReleaseAsset | null {
+  const exactName = `${pluginId}.zip`.toLowerCase();
+  return (
+    assets.find((a) => a.name.toLowerCase() === exactName) ||
+    assets.find((a) => /\.zip$/i.test(a.name)) ||
+    null
+  );
+}
+
+async function fetchPluginFromCatalogFallback(pluginId: string): Promise<PluginStandaloneRelease | null> {
+  const res = await fetch(PLUGINS_CATALOG_RAW_URL, {
+    headers: { Accept: 'application/json', 'User-Agent': 'toolbox-site' },
+  });
+  if (!res.ok) return null;
+
+  const payload = await res.json();
+  const entries = Array.isArray(payload) ? payload : Array.isArray(payload?.plugins) ? payload.plugins : [];
+  const item = entries.find((entry: { id?: string }) => entry?.id === pluginId);
+  const rawVersion = typeof item?.version === 'string' ? item.version.trim().replace(/^v/i, '') : '';
+  if (!/^\d+\.\d+\.\d+$/.test(rawVersion)) return null;
+
+  const tagName = `${pluginId}-${rawVersion}`;
+  const prefix = STANDALONE_INSTALLER_PREFIX[pluginId];
+  const installerAsset: ReleaseAsset | null = prefix
+    ? {
+        name: `${prefix}-${rawVersion}.exe`,
+        browser_download_url: `https://github.com/${PLUGINS_REPO}/releases/download/${tagName}/${prefix}-${rawVersion}.exe`,
+        size: 0,
+        content_type: 'application/vnd.microsoft.portable-executable',
+      }
+    : null;
+
+  return {
+    plugin_id: pluginId,
+    version: rawVersion,
+    tag_name: tagName,
+    html_url: `https://github.com/${PLUGINS_REPO}/releases/tag/${tagName}`,
+    published_at: '',
+    installer_asset: installerAsset,
+    zip_asset: {
+      name: `${pluginId}.zip`,
+      browser_download_url: `https://github.com/${PLUGINS_REPO}/releases/download/${tagName}/${pluginId}.zip`,
+      size: 0,
+      content_type: 'application/zip',
+    },
+  };
+}
+
+export async function fetchLatestPluginStandaloneRelease(
+  pluginId: string
+): Promise<PluginStandaloneRelease | null> {
+  try {
+    const res = await fetch(`${GITHUB_API}/repos/${PLUGINS_REPO}/releases?per_page=30`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'toolbox-site' },
+    });
+
+    if (!res.ok) {
+      return await fetchPluginFromCatalogFallback(pluginId);
+    }
+
+    const releases = (await res.json()) as Release[];
+    const matching = releases
+      .filter((rel) => !rel.draft && !rel.prerelease)
+      .map((rel) => ({ rel, version: parsePluginReleaseVersion(rel.tag_name, pluginId) }))
+      .filter((entry): entry is { rel: Release; version: string } => Boolean(entry.version));
+
+    if (matching.length === 0) {
+      return await fetchPluginFromCatalogFallback(pluginId);
+    }
+
+    const withExe = matching.find(({ rel }) => Boolean(pickInstallerAsset(rel.assets)));
+    const chosen = withExe || matching[0];
+
+    return {
+      plugin_id: pluginId,
+      version: chosen.version,
+      tag_name: chosen.rel.tag_name,
+      html_url: chosen.rel.html_url,
+      published_at: chosen.rel.published_at,
+      installer_asset: pickInstallerAsset(chosen.rel.assets),
+      zip_asset: pickZipAsset(chosen.rel.assets, pluginId),
+    };
+  } catch {
+    try {
+      return await fetchPluginFromCatalogFallback(pluginId);
+    } catch {
+      return null;
+    }
+  }
 }
 
 export function formatBytes(bytes: number): string {

@@ -1,14 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
-import { fetchAllReleases, formatBytes, formatDate, type Release } from '../lib/github';
+import {
+  fetchAllReleases,
+  fetchLatestPluginStandaloneRelease,
+  formatBytes,
+  formatDate,
+  type PluginStandaloneRelease,
+  type Release,
+} from '../lib/github';
 
 let releases: Release[] = [];
 let error: string | null = null;
+let logonAwsStandalone: PluginStandaloneRelease | null = null;
 
-try {
-  releases = await fetchAllReleases(30);
-} catch (e) {
-  error = e instanceof Error ? e.message : 'Falha ao buscar releases';
+const [releasesResult, standaloneResult] = await Promise.allSettled([
+  fetchAllReleases(30),
+  fetchLatestPluginStandaloneRelease('logon-aws'),
+]);
+
+if (releasesResult.status === 'fulfilled') {
+  releases = releasesResult.value;
+} else {
+  const reason = releasesResult.reason;
+  error = reason instanceof Error ? reason.message : 'Falha ao buscar releases';
+}
+
+if (standaloneResult.status === 'fulfilled') {
+  logonAwsStandalone = standaloneResult.value;
 }
 ---
 
@@ -22,6 +40,81 @@ try {
       Os instaladores oficiais são distribuídos com paridade estrita para <strong>Windows</strong> e <strong>Linux</strong> via GitHub Releases.
       Cada versão lançada é sincronizada entre ambas as plataformas.
     </p>
+
+    <section class="standalone-section" aria-labelledby="standalone-tools-title">
+      <div class="standalone-section-head">
+        <h2 id="standalone-tools-title">Ferramentas Standalone (Windows)</h2>
+        <span class="tag tag-parity">Instalador independente</span>
+      </div>
+
+      <article class="card standalone-card">
+        <div class="standalone-card-header">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3>☁️ Logon AWS Standalone (Windows)</h3>
+              {logonAwsStandalone?.version ? (
+                <span class="tag">v{logonAwsStandalone.version}</span>
+              ) : (
+                <span class="tag">Windows x64</span>
+              )}
+            </div>
+            <p class="text-muted standalone-desc">
+              App Windows independente para autenticação AWS SSO, túneis SSM e credenciais temporárias IAM RDS — sem precisar instalar Python ou o Toolbox.
+            </p>
+          </div>
+          <div class="standalone-links">
+            <a href="/plugins/logon-aws" class="standalone-doc-link">📖 Ver documentação e guia de uso</a>
+            <a
+              href={logonAwsStandalone?.html_url || 'https://github.com/rodrigolessadev/toolbox-plugins/releases'}
+              class="standalone-doc-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              🔗 Releases no GitHub
+            </a>
+          </div>
+        </div>
+
+        <div class="standalone-actions">
+          {logonAwsStandalone?.installer_asset ? (
+            <a
+              href={logonAwsStandalone.installer_asset.browser_download_url}
+              class="asset-card-link standalone-download-card"
+              rel="noopener noreferrer"
+            >
+              <span class="asset-icon">⬇</span>
+              <div class="asset-details">
+                <span class="asset-title">{logonAwsStandalone.installer_asset.name}</span>
+                <span class="asset-meta">
+                  Instalador Windows sem Admin (.exe)
+                  {logonAwsStandalone.installer_asset.size > 0
+                    ? ` · ${formatBytes(logonAwsStandalone.installer_asset.size)}`
+                    : ''}
+                </span>
+              </div>
+            </a>
+          ) : (
+            <a
+              href={logonAwsStandalone?.html_url || 'https://github.com/rodrigolessadev/toolbox-plugins/releases'}
+              class="asset-card-link standalone-download-card"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="asset-icon">↗</span>
+              <div class="asset-details">
+                <span class="asset-title">Ver releases do Logon AWS no GitHub</span>
+                <span class="asset-meta">Baixe o instalador LogonAWS-Setup-*.exe na página oficial de releases</span>
+              </div>
+            </a>
+          )}
+        </div>
+
+        <p class="standalone-note text-muted">
+          <strong>Pré-requisitos externos:</strong> <code>AWS CLI v2</code> e <code>AWS Session Manager Plugin</code> instalados no sistema.
+          Se você também utiliza o Toolbox desktop, perfis e hosts RDS são compartilhados automaticamente pelo SQLite Central (<code>toolbox.db</code>).
+        </p>
+      </article>
+    </section>
 
     {error && (
       <div class="notice error">
@@ -325,5 +418,76 @@ try {
   }
   .other-assets-list a:hover {
     color: var(--accent);
+  }
+  .standalone-section {
+    margin-bottom: 32px;
+  }
+  .standalone-section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .standalone-section-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .standalone-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  }
+  .standalone-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .standalone-card-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+  .standalone-desc {
+    margin: 6px 0 0;
+    font-size: 0.92rem;
+    max-width: 68ch;
+  }
+  .standalone-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .standalone-doc-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .standalone-doc-link:hover {
+    text-decoration: underline;
+  }
+  .standalone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .standalone-download-card {
+    min-width: 280px;
+  }
+  .standalone-note {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 720px) {
+    .standalone-links {
+      align-items: flex-start;
+    }
   }
 </style>
