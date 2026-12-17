@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas aqui.
 
+## [Não publicado]
+
+### ✨ Site & Portal
+- **Download do Instalador Windows Standalone do Logon AWS (`toolbox/site` — #168):**
+  - Adicionado helper `fetchLatestPluginStandaloneRelease` com fallback via `catalog.json` raw em `site/src/lib/github.ts` para resolver a última release do `logon-aws` sem quebrar o build sob rate limit da API do GitHub.
+  - Adicionada seção **Ferramentas Standalone (Windows)** em `/download` destacando o `LogonAWS-Setup-X.Y.Z.exe` com pré-requisitos e link para documentação.
+  - Adicionado suporte declarativo (`has_standalone_windows`) em `site/src/content.config.ts` e botão dual (`.exe` standalone + `.zip` Marketplace) em `/plugins/[id].astro`.
+  - Atualizada a documentação em `site/src/content/plugins/logon-aws.md` cobrindo ambos os modos de instalação e os recursos recentes do plugin.
+
 ## [1.0.0] - 2026-07-16
 
 ### Adicionado

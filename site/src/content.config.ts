@@ -23,6 +23,7 @@ const plugins = defineCollection({
     tags: z.array(z.string()).default([]),
     download_url: z.string().optional(),
     updated_at: z.string().optional(),
+    has_standalone_windows: z.boolean().optional().default(false),
   }),
 });
 

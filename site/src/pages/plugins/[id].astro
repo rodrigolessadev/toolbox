@@ -1,6 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
+import {
+  fetchLatestPluginStandaloneRelease,
+  formatBytes,
+  type PluginStandaloneRelease,
+} from '../../lib/github';
 
 export async function getStaticPaths() {
   const allPlugins = await getCollection('plugins');
@@ -13,6 +18,24 @@ export async function getStaticPaths() {
 const { plugin, allPlugins } = Astro.props;
 const { Content } = await render(plugin);
 const sortedPlugins = allPlugins.sort((a, b) => a.data.name.localeCompare(b.data.name));
+
+const hasStandaloneWindows = Boolean(plugin.data.has_standalone_windows);
+const standaloneRelease: PluginStandaloneRelease | null = hasStandaloneWindows
+  ? await fetchLatestPluginStandaloneRelease(plugin.data.id)
+  : null;
+
+const zipDownloadUrl =
+  standaloneRelease?.zip_asset?.browser_download_url || plugin.data.download_url;
+const exeDownloadUrl =
+  standaloneRelease?.installer_asset?.browser_download_url ||
+  standaloneRelease?.html_url ||
+  'https://github.com/rodrigolessadev/toolbox-plugins/releases';
+const exeVersionLabel = standaloneRelease?.version ? `v${standaloneRelease.version}` : '';
+const exeSizeLabel =
+  standaloneRelease?.installer_asset && standaloneRelease.installer_asset.size > 0
+    ? ` · ${formatBytes(standaloneRelease.installer_asset.size)}`
+    : '';
+const displayedVersion = standaloneRelease?.version || plugin.data.version;
 ---
 
 <Base 
@@ -43,7 +66,7 @@ const sortedPlugins = allPlugins.sort((a, b) => a.data.name.localeCompare(b.data
       <div class="plugin-header-card">
         <div class="header-top">
           <span class="plugin-badge">Plugin Oficial</span>
-          <span class="plugin-ver">Versão {plugin.data.version}</span>
+          <span class="plugin-ver">Versão {displayedVersion}</span>
         </div>
         <h1 class="main-title">{plugin.data.name}</h1>
         <p class="main-desc">{plugin.data.description}</p>
@@ -52,12 +75,36 @@ const sortedPlugins = allPlugins.sort((a, b) => a.data.name.localeCompare(b.data
           {plugin.data.author && <span class="meta-item">👤 Autor: <strong>{plugin.data.author}</strong></span>}
           {plugin.data.language && <span class="meta-item">💻 Linguagem: <strong>{plugin.data.language}</strong></span>}
           {plugin.data.updated_at && <span class="meta-item">📅 Atualizado: <strong>{plugin.data.updated_at}</strong></span>}
-          {plugin.data.download_url && (
-            <a href={plugin.data.download_url} class="download-btn" target="_blank" rel="noopener noreferrer">
-              ⬇ Baixar Plugin (.zip)
-            </a>
+          {(hasStandaloneWindows || zipDownloadUrl) && (
+            <div class="download-actions">
+              {hasStandaloneWindows && (
+                <a
+                  href={exeDownloadUrl}
+                  class="download-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  ⬇ Baixar Instalador Windows (.exe){exeVersionLabel ? ` ${exeVersionLabel}` : ''}{exeSizeLabel}
+                </a>
+              )}
+              {zipDownloadUrl && (
+                <a
+                  href={zipDownloadUrl}
+                  class={hasStandaloneWindows ? 'download-btn download-btn-secondary' : 'download-btn'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  ⬇ Baixar Plugin (.zip)
+                </a>
+              )}
+            </div>
           )}
         </div>
+        {hasStandaloneWindows && (
+          <p class="download-hint">
+            Use o <code>.exe</code> para instalar o Logon AWS de forma independente no Windows (sem precisar de Python ou Toolbox) ou o <code>.zip</code> para instalar via Marketplace dentro do Toolbox.
+          </p>
+        )}
       </div>
 
       <div class="plugin-content docs-content">
@@ -181,8 +228,14 @@ const sortedPlugins = allPlugins.sort((a, b) => a.data.name.localeCompare(b.data
   .meta-item strong {
     color: var(--text);
   }
-  .download-btn {
+  .download-actions {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .download-btn {
     background: var(--accent);
     color: #fff;
     padding: 6px 14px;
@@ -194,6 +247,21 @@ const sortedPlugins = allPlugins.sort((a, b) => a.data.name.localeCompare(b.data
   }
   .download-btn:hover {
     opacity: 0.9;
+  }
+  .download-btn-secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .download-btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .download-hint {
+    margin: 12px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.45;
   }
 
   /* Documentacao Markdown */
