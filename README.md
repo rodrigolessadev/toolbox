@@ -62,8 +62,15 @@ npm install
 | ------------------ | ---------------------------------------- |
 | `npm run dev`      | Inicia o frontend Vite em desenvolvimento|
 | `npm run build`    | Compila o frontend React/TypeScript      |
+| `npm run typecheck`| Executa `tsc --noEmit`                   |
+| `npm run lint`     | Executa ESLint (TS/React/a11y/M3)        |
+| `npm run lint:css` | Executa Stylelint em `src/**/*.css`      |
+| `npm test`         | Executa testes frontend com Vitest       |
 | `npm run tauri dev`| Inicia o app Tauri completo em modo dev  |
 | `npm run tauri build` | Gera o instalador nativo multiplataforma|
+| `cargo test --locked` | Executa testes Rust (`src-tauri/`)    |
+
+> **Convenção Frontend:** para alterações em `src/`, siga a skill enxuta [`toolbox-react-tauri`](../toolbox-automation/skills/toolbox-react-tauri/SKILL.md) (Vite + React 18 + TypeScript + Tauri v2, sem regras de Next.js/RSC).
 
 ---
 

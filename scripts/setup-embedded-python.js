@@ -1,26 +1,30 @@
 /**
  * Script de automação e preparação do Python Embedded para o instalador do Toolbox.
- * 
+ *
  * Etapas:
  * 1. Baixa a distribuição oficial python-3.12.9-embed-amd64.zip do python.org.
- * 2. Extrai os binários para src-tauri/resources/runtime/python.
- * 3. Habilita import site e site-packages no arquivo python312._pth.
- * 4. Instala as dependências essenciais (pywebview, boto3, requests) em Lib/site-packages.
- * 5. Valida a execução autônoma do interpretador.
+ * 2. Valida o checksum SHA-256 oficial antes da extração.
+ * 3. Extrai os binários para src-tauri/resources/runtime/python usando execFileSync (sem interpolação de shell).
+ * 4. Habilita import site e site-packages no arquivo python312._pth.
+ * 5. Instala as dependências essenciais (versões delimitadas) em Lib/site-packages.
+ * 6. Valida a execução autônoma do interpretador.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PYTHON_VERSION = '3.12.9';
 const PYTHON_EMBED_URL = `https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-embed-amd64.zip`;
-const PACKAGES = ['pywebview', 'boto3', 'requests'];
+// SHA-256 oficial extraído de https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64.zip.spdx.json
+const PYTHON_EMBED_SHA256 = '615861fb801e8b04c847598db4e1e46e4b046295017caa37cb5486dde72b5865';
+const PACKAGES = ['pywebview>=5.4,<7', 'boto3>=1.35,<2', 'requests>=2.32,<3'];
 
 const RUNTIME_DIR = path.resolve(__dirname, '..', 'src-tauri', 'resources', 'runtime');
 const TARGET_DIR = path.join(RUNTIME_DIR, 'python');
@@ -31,19 +35,52 @@ function log(msg) {
   console.log(`[RUNTIME-BUILD] ${msg}`);
 }
 
+function computeSha256(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(filePath);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+    stream.on('error', reject);
+  });
+}
+
+async function verifySha256(filePath, expectedHex) {
+  const actualHex = await computeSha256(filePath);
+  if (actualHex.toLowerCase() !== expectedHex.toLowerCase()) {
+    throw new Error(
+      `Falha na verificação SHA-256 de ${path.basename(filePath)}: esperado ${expectedHex}, obtido ${actualHex}`
+    );
+  }
+  log(`Checksum SHA-256 verificado com sucesso: ${actualHex}`);
+}
+
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
     log(`Baixando Python Embedded de: ${url}`);
     const file = fs.createWriteStream(dest);
-    
-    const request = (targetUrl) => {
+
+    const request = (targetUrl, redirects = 0) => {
+      if (redirects > 5) {
+        file.close();
+        fs.unlink(dest, () => {});
+        return reject(new Error('Número máximo de redirecionamentos excedido.'));
+      }
+      if (!targetUrl.startsWith('https://')) {
+        file.close();
+        fs.unlink(dest, () => {});
+        return reject(new Error(`Protocolo não permitido no download: ${targetUrl}`));
+      }
+
       https.get(targetUrl, (response) => {
         if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
           log(`Redirecionando para: ${response.headers.location}`);
-          return request(response.headers.location);
+          return request(response.headers.location, redirects + 1);
         }
 
         if (response.statusCode !== 200) {
+          file.close();
+          fs.unlink(dest, () => {});
           return reject(new Error(`Falha no download. HTTP Status: ${response.statusCode}`));
         }
 
@@ -55,6 +92,7 @@ function downloadFile(url, dest) {
           });
         });
       }).on('error', (err) => {
+        file.close();
         fs.unlink(dest, () => {});
         reject(err);
       });
@@ -72,14 +110,12 @@ function extractZip(zipPath, targetDir) {
 
   if (process.platform === 'win32') {
     try {
-      execSync(`powershell -NoProfile -Command "Expand-Archive -Path '${zipPath}' -DestinationPath '${targetDir}' -Force"`, {
-        stdio: 'inherit',
-      });
-      log('Extração concluída com sucesso via PowerShell.');
+      execFileSync('tar', ['-xf', zipPath, '-C', targetDir], { stdio: 'inherit' });
+      log('Extração concluída com sucesso via tar.');
       return;
     } catch (e) {
-      log(`Tentando extração via tar no Windows: ${e.message}`);
-      execSync(`tar -xf "${zipPath}" -C "${targetDir}"`, { stdio: 'inherit' });
+      log(`Tentando extração via Python zipfile no Windows: ${e.message}`);
+      execFileSync('python', ['-m', 'zipfile', '-e', zipPath, targetDir], { stdio: 'inherit' });
       return;
     }
   }
@@ -87,17 +123,17 @@ function extractZip(zipPath, targetDir) {
   // Fallback defensivo para Linux / Unix
   try {
     log('Executando extração via unzip no Linux...');
-    execSync(`unzip -q -o "${zipPath}" -d "${targetDir}"`, { stdio: 'inherit' });
+    execFileSync('unzip', ['-q', '-o', zipPath, '-d', targetDir], { stdio: 'inherit' });
   } catch (e) {
     log(`Tentando extração via módulo zipfile do Python 3: ${e.message}`);
-    execSync(`python3 -m zipfile -e "${zipPath}" "${targetDir}"`, { stdio: 'inherit' });
+    execFileSync('python3', ['-m', 'zipfile', '-e', zipPath, targetDir], { stdio: 'inherit' });
   }
 }
 
 function configurePthFile(targetDir) {
   log('Configurando arquivo ._pth para suportar módulos e site-packages...');
   const files = fs.readdirSync(targetDir);
-  const pthFile = files.find(f => f.endsWith('._pth'));
+  const pthFile = files.find((f) => f.endsWith('._pth'));
 
   if (!pthFile) {
     throw new Error('Arquivo ._pth não encontrado no diretório do Python Embedded!');
@@ -106,13 +142,11 @@ function configurePthFile(targetDir) {
   const pthPath = path.join(targetDir, pthFile);
   let content = fs.readFileSync(pthPath, 'utf8');
 
-  // Descomenta 'import site'
   content = content.replace(/^#\s*import site/m, 'import site');
   if (!content.includes('import site')) {
     content += '\nimport site\n';
   }
 
-  // Garante Lib/site-packages e . no path
   const requiredPaths = ['.', 'Lib', 'Lib/site-packages'];
   for (const p of requiredPaths) {
     const regex = new RegExp(`^${p.replace('/', '[\\\\/]')}$`, 'm');
@@ -131,18 +165,17 @@ function installPackages(targetSitePackages) {
     fs.mkdirSync(targetSitePackages, { recursive: true });
   }
 
-  // Tenta instalar usando o pip do sistema apontando para o diretório target
   const pipCommands = [
-    `python -m pip install --target "${targetSitePackages}" --no-user ${PACKAGES.join(' ')}`,
-    `py -3 -m pip install --target "${targetSitePackages}" --no-user ${PACKAGES.join(' ')}`,
-    `pip install --target "${targetSitePackages}" --no-user ${PACKAGES.join(' ')}`,
+    ['python', ['-m', 'pip', 'install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
+    ['py', ['-3', '-m', 'pip', 'install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
+    ['pip', ['install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
   ];
 
   let installed = false;
-  for (const cmd of pipCommands) {
+  for (const [bin, args] of pipCommands) {
     try {
-      log(`Executando: ${cmd}`);
-      execSync(cmd, { stdio: 'inherit' });
+      log(`Executando: ${bin} ${args.join(' ')}`);
+      execFileSync(bin, args, { stdio: 'inherit' });
       installed = true;
       break;
     } catch (e) {
@@ -168,15 +201,16 @@ function validateEmbeddedPython(targetDir) {
     throw new Error(`Executável python.exe não encontrado em ${pythonExe}`);
   }
 
-  const testScript = "import sys, webview, boto3, requests; print(f'[OK] Embedded Python {sys.version} pronto com pywebview, boto3 e requests!')";
-  const out = execSync(`"${pythonExe}" -c "${testScript}"`, {
+  const testScript =
+    "import sys, webview, boto3, requests; print(f'[OK] Embedded Python {sys.version} pronto com pywebview, boto3 e requests!')";
+  const out = execFileSync(pythonExe, ['-c', testScript], {
     encoding: 'utf8',
     env: {
       ...process.env,
       PYTHONHOME: targetDir,
       PYTHONPATH: SITE_PACKAGES_DIR,
       PYTHONIOENCODING: 'utf-8',
-    }
+    },
   });
 
   log(out.trim());
@@ -185,8 +219,6 @@ function validateEmbeddedPython(targetDir) {
 async function main() {
   log(`=== Verificando ambiente de runtime Python (v${PYTHON_VERSION}) ===`);
 
-  // No Linux / WSL / macOS, o Toolbox utiliza o python3 do sistema ou .venv dedicado por plugin.
-  // O runtime embutido (python.exe) é empacotado exclusivamente nos instaladores do Windows.
   if (process.platform !== 'win32') {
     log('Plataforma não-Windows detectada (Linux/macOS).');
     log('O runtime Python embutido (python.exe) é exclusivo para instaladores Windows.');
@@ -214,6 +246,14 @@ async function main() {
   if (needsDownload) {
     if (!fs.existsSync(ZIP_PATH)) {
       await downloadFile(PYTHON_EMBED_URL, ZIP_PATH);
+    }
+    try {
+      await verifySha256(ZIP_PATH, PYTHON_EMBED_SHA256);
+    } catch (err) {
+      if (fs.existsSync(ZIP_PATH)) {
+        fs.unlinkSync(ZIP_PATH);
+      }
+      throw err;
     }
     extractZip(ZIP_PATH, TARGET_DIR);
     if (fs.existsSync(ZIP_PATH)) {

@@ -1,0 +1,64 @@
+# Exclusões do Graphify — toolbox
+
+# Controle de versão e CI
+.git/
+.git/**
+.github/
+
+# Diretórios de IA (evita indexar cópias duplicadas de skills/regras)
+.agents/
+.agents/**
+.claude/
+.claude/**
+.codebuddy/
+.codebuddy/**
+.cursor/
+.cursor/**
+.gemini/
+.gemini/**
+.kiro/
+.kiro/**
+.qoder/
+.qoder/**
+.code-review-graph/
+.code-review-graph/**
+
+# Builds, dependências, caches e temporários
+node_modules/
+node_modules/**
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/target/**
+src-tauri/gen/
+src-tauri/resources/runtime/python/
+__pycache__/
+*.pyc
+.venv/
+venv/
+graphify-out/
+graphify-out/**
+
+# Backups e issues locais
+.toolbox_backup/
+.toolbox_backup/**
+src-tauri/.toolbox_backup/
+.Issues/
+.Issues/**
+.issues/
+.issues/**
+commits/
+releases/
+anotacoes/
+
+# Segredos, credenciais e configs locais
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.mcp.json
+secrets/
+credentials/
+*.zip
