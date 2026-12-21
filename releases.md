@@ -1,3 +1,35 @@
+## v1.37.0 - 2026-12-21 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/Toolbox_1.37.0_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/toolbox_1.37.0_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/Toolbox_1.37.0_amd64.AppImage)
+<details>
+<summary>Ver detalhes da versao</summary>
+
+## Toolbox v1.37.0
+
+### Security
+- Habilitada Content Security Policy (`app.security.csp`) restritiva no Tauri v2 (sem `unsafe-eval` e com `script-src 'self'`), movendo o script de inicialização de tema para `public/theme-init.js`.
+- `scripts/setup-embedded-python.js`: validação de SHA-256 oficial do Python 3.12.9 Embedded (SBOM Python.org), restrição a `https://` com limite de redirecionamentos, dependências delimitadas (`pywebview>=5.4,<7`, `boto3>=1.35,<2`, `requests>=2.32,<3`) e substituição de `execSync` interpolado por `execFileSync`.
+- GitHub Actions (`release.yml` e `ci.yml`) com todas as Actions pinadas por commit SHA completo e permissões mínimas por job (`permissions: {}` no topo; `contents: read` em validação e paridade).
+- `npm audit fix` + override `tinypool@^2.2.0` (0 vulnerabilidades `high`/`critical` em dependências de produção).
+- Permissões `chmod 600` nos `.env*` locais e `.gitignore` deduplicado/completo.
+
+### Added
+- `src-tauri/Cargo.lock` versionado no Git para builds reproduzíveis (`cargo test --locked`).
+- Novo workflow `.github/workflows/ci.yml` validando PRs e pushes em `main`.
+- Job prévio `validate` em `release.yml` e validação de existência/JSON válido de `latest.json` em `verify-release-parity`.
+- Qualidade e testes de frontend: `eslint.config.js`, `stylelint.config.js`, `vitest.config.ts`, `src/test/setup.ts`, scripts `typecheck`/`lint`/`lint:css`/`test` e testes iniciais (`icons.test.ts`, `feedback.test.ts`, `Button.test.tsx`).
+- `.nvmrc` (`24`), `rust-toolchain.toml` (`stable`) e `.graphifyignore`.
+
+### Changed
+- Versões alinhadas entre `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` e `src-tauri/tauri.conf.json`.
+- `.gitattributes` normalizado (`eol=lf`; `*.ps1`/`.bat`/`.cmd` com `crlf`).
+- Governança consolidada exclusivamente no `graphify` (pré-commit / fim da Etapa 3), com remoção local de `code-review-graph`, configs MCP Windows-only, diretórios duplicados de IA, backups `.toolbox_backup/`, `autoApprove` no `.vscode/settings.json` e snapshots antigos `graphify-out/2026-09-*`.
+- `README.md` atualizado com os novos comandos e referência à skill enxuta `toolbox-react-tauri`.
+
+### Fixed
+- `src/App.tsx`: `prefer-const` em `targetName`.
+- `src/styles/global.css`: removidas 2 declarações duplicadas (`--bg-elev-2` e `padding-top`).
+
+</details>
+
 ## v1.36.0 - 2026-12-04 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/Toolbox_1.36.0_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/toolbox_1.36.0_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.36.0/Toolbox_1.36.0_amd64.AppImage)
 <details>
 <summary>Ver detalhes da versao</summary>
