@@ -18,11 +18,10 @@ dist-ssr
 .Issues/
 .Issues/*
 .toolbox_backup/
-
+.vercel
 
 # Rust
 src-tauri/target
-src-tauri/Cargo.lock
 src-tauri/gen
 src-tauri/WixTools
 src-tauri/.cargo
@@ -43,31 +42,34 @@ src-tauri/resources/runtime/*.tar.gz
 logs/*.log
 logs/*.log.*
 
-# Local
+# Local & Secrets
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 .venv/*
-.agents/*
-
 release.bat
 /SETUP.md
 !docs/setup.md
 
-# grapify
-.kiro/*
-.release_plugin_state/*
-graphify-out/*
+# AI tooling & graphify
 graphify-out/
-.agents/*
-.geminiignore
-.claude/*
-.codebuddy/*
+.release_plugin_state/
+.code-review-graph/
+.agents/
+.claude/
+.codebuddy/
 .cursor/
 .cursorrules
-.gemini/*
+.gemini/
+.geminiignore
 .github/code-review-graph.instruction.md
+.kiro/
 .mcp.json
-.qoder/*
+.qoder/
 .windsurfrules
 AGENTS.md
 CLAUDE.md
@@ -75,11 +77,3 @@ CODEBUDDY.md
 GEMINI.md
 QODER.md
 opencode.jsonc
-
-# Added by code-review-graph
-.code-review-graph/
-.vercel
-.env
-.env.local
-.env.*.local
-!.env.example
