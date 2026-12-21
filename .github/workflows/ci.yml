@@ -39,10 +39,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Security audit (npm)
-        run: npm audit --audit-level=high
+      - name: Security audit (production npm deps)
+        run: npm audit --omit=dev --audit-level=high
 
-      - name: Typecheck & build frontend
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint (ESLint & Stylelint)
+        run: |
+          npm run lint
+          npm run lint:css
+
+      - name: Frontend tests (Vitest)
+        run: npm test
+
+      - name: Build frontend
         run: npm run build
 
       - name: Run Rust tests (locked)

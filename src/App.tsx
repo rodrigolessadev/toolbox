@@ -334,7 +334,7 @@ export default function App() {
   // ───── execute ─────
   const execute = useCallback(async (name: string, options?: { run_as_admin?: boolean; copy_link?: boolean; args?: string }) => {
     try {
-      let targetName = name;
+      const targetName = name;
       let effectiveArgs = options?.args;
       const qTrim = query.trim();
       if (!effectiveArgs && qTrim.includes(" ")) {

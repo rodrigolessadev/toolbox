@@ -71,7 +71,6 @@
   --bg-elev-5:    #34394a;
   /* Legacy aliases */
   --bg-elev:      #161a21;
-  --bg-elev-2:    #1f242d;
   --input-bg:     #0e1014;
   --input-border: #262c36;
 
@@ -1194,7 +1193,6 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 6px;
   margin-top: auto;
   border-top: 1px solid var(--border);
   padding-top: 12px;
