@@ -15,18 +15,10 @@ O ecossistema oficial conta com uma variedade de plugins prontos para instalaç�
 
 | Plugin | O que faz | Categoria |
 |---|---|---|
-| `safe` | Cofre seguro de senhas, biometria Windows Hello e integração KeePassXC | Segurança |
 | `markdown-viewer` | Visualizador e editor GFM com múltiplas abas dinâmicas e Hot Exit | Documentação |
-| `novo-ticket` | Criação de estrutura de chamados e extrator temporal de logs | Suporte |
 | `logon-aws` | Logon AWS SSO e túneis SSM com conexão em 1 clique | Infraestrutura |
-| `gerador-marcacoes` | Gera scripts de inserção SQL para espelho de ponto | Banco de Dados |
-| `gerador-afd` | Cria arquivos AFD no padrão REP-C com CRC16 | RH & Ponto |
-| `calc-jornadas` | Calculadora de jornadas de trabalho e horas noturnas | RH & Ponto |
-| `cpf` | Gerador e validador de CPF com cópia rápida | Utilitário |
-| `gerador-json` | Formatador, validador de sintaxe e mock data JSON | Desenvolvimento |
-| `stract-log` & `stract-json` | Filtros e extratores avançados de logs e JSON | Análise |
-| `analysis-orchestrator` | Suíte completa de análise de incidentes e timeline de logs | Suporte |
-| `har-kibana-planner` | Gera planos de consulta determinísticos a partir de arquivos HAR | Análise |
+| `tarefas` | Gerenciador de tarefas com edição ágil, Markdown e gestão de anexos | Produtividade |
+| `stract-json` | Extrator de valores de campos específicos a partir de JSON | Análise |
 | `converter-data` | Conversão bidirecional entre data/hora e serial Excel/Lotus | Utilitário |
 
 ---
