@@ -115,15 +115,64 @@ jobs:
             O updater do Tauri publica também o `latest.json` para o fluxo contextual de atualização.
           releaseDraft: false
           prerelease: false
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
+
+  normalize-latest-json:
+    name: Normalize latest.json URLs
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Rewrite api.github.com URLs to browser_download_url
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --json assets > "$WORK_DIR/assets.json"
+          gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" -p 'latest.json' -O "$WORK_DIR/latest.json"
+
+          RESULT=$(node scripts/normalize-latest-json.js \
+            --manifest "$WORK_DIR/latest.json" \
+            --assets "$WORK_DIR/assets.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --write)
+          echo "Resultado da normalização: $RESULT"
+
+          CHANGED=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.changed ? 'true' : 'false');" "$RESULT")
+          if [ "$CHANGED" = "true" ]; then
+            echo "Atualizando asset latest.json na release $TAG_NAME..."
+            gh release upload "$TAG_NAME" "$WORK_DIR/latest.json" --repo "$GITHUB_REPOSITORY" --clobber
+            echo "✅ latest.json normalizado e reenviado com browser_download_url."
+          else
+            echo "✅ latest.json já usa exclusivamente browser_download_url."
+          fi
 
   verify-release-parity:
     name: Verify Multi-Platform Parity
-    needs: release
+    needs: [release, normalize-latest-json]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
       - name: Check Windows, Linux & Updater Parity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -158,9 +207,12 @@ jobs:
             echo "❌ ERRO DE PARIDADE: Manifesto latest.json do updater não encontrado na release!"
             MISSING=1
           else
-            echo "✅ Manifesto latest.json detectado. Validando JSON..."
+            echo "✅ Manifesto latest.json detectado. Validando JSON e URLs..."
             gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" -p 'latest.json' -O /tmp/latest.json
-            python3 -c "import json; d=json.load(open('/tmp/latest.json', encoding='utf-8')); assert d.get('platforms'), 'platforms vazio em latest.json'; print('latest.json válido:', list(d['platforms'].keys()))"
+            node scripts/normalize-latest-json.js \
+              --manifest /tmp/latest.json \
+              --repo "$GITHUB_REPOSITORY" \
+              --check-only
           fi
 
           if [ "$MISSING" -ne 0 ]; then
