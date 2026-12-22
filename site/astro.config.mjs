@@ -9,7 +9,7 @@ import vercel from '@astrojs/vercel';
 // páginas .astro são estáticas por padrão, e endpoints com `export const prerender = false`
 // rodam como serverless functions. Necessário para /api/latest e /api/releases.
 export default defineConfig({
-  site: 'https://toolbox.seudominio.com.br',
+  site: 'https://toolbox-nine-phi.vercel.app',
   output: 'static',
   adapter: vercel({
     edgeMiddleware: false,
