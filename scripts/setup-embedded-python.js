@@ -21,6 +21,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PYTHON_VERSION = '3.12.9';
+const EXPECTED_PYTHON_ABI = PYTHON_VERSION.split('.').slice(0, 2).join('.');
 const PYTHON_EMBED_URL = `https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-embed-amd64.zip`;
 // SHA-256 oficial extraído de https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64.zip.spdx.json
 const PYTHON_EMBED_SHA256 = '615861fb801e8b04c847598db4e1e46e4b046295017caa37cb5486dde72b5865';
@@ -159,33 +160,57 @@ function configurePthFile(targetDir) {
   log(`Arquivo ${pthFile} configurado com sucesso.`);
 }
 
+function getPythonAbi(bin, prefixArgs = []) {
+  try {
+    const out = execFileSync(
+      bin,
+      [...prefixArgs, '-c', 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    return out.trim();
+  } catch {
+    return null;
+  }
+}
+
 function installPackages(targetSitePackages) {
   log(`Instalando dependências essenciais: ${PACKAGES.join(', ')}...`);
   if (!fs.existsSync(targetSitePackages)) {
     fs.mkdirSync(targetSitePackages, { recursive: true });
   }
 
-  const pipCommands = [
-    ['python', ['-m', 'pip', 'install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
-    ['py', ['-3', '-m', 'pip', 'install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
-    ['pip', ['install', '--target', targetSitePackages, '--no-user', ...PACKAGES]],
+  const pythonCandidates = [
+    ['py', ['-3.12']],
+    ['python', []],
+    ['py', ['-3']],
   ];
 
-  let installed = false;
-  for (const [bin, args] of pipCommands) {
-    try {
-      log(`Executando: ${bin} ${args.join(' ')}`);
-      execFileSync(bin, args, { stdio: 'inherit' });
-      installed = true;
+  let selected = null;
+  for (const [bin, prefixArgs] of pythonCandidates) {
+    const abi = getPythonAbi(bin, prefixArgs);
+    if (abi === EXPECTED_PYTHON_ABI) {
+      selected = [bin, prefixArgs];
+      log(`Interpretador compatível encontrado: ${bin} ${prefixArgs.join(' ')} (Python ${abi})`.trim());
       break;
-    } catch (e) {
-      log(`Comando falhou, tentando alternativa... (${e.message})`);
+    }
+    if (abi) {
+      log(
+        `Ignorando ${bin} ${prefixArgs.join(' ')} (Python ${abi}): incompatível com o runtime embutido ${EXPECTED_PYTHON_ABI}.`.trim()
+      );
     }
   }
 
-  if (!installed) {
-    throw new Error('Não foi possível instalar os pacotes essenciais via pip.');
+  if (!selected) {
+    throw new Error(
+      `Nenhum interpretador Python ${EXPECTED_PYTHON_ABI} encontrado para instalar as dependências do runtime embutido. ` +
+        `Instale/ative Python ${EXPECTED_PYTHON_ABI} para evitar binários nativos (.pyd) incompatíveis.`
+    );
   }
+
+  const [bin, prefixArgs] = selected;
+  const args = [...prefixArgs, '-m', 'pip', 'install', '--target', targetSitePackages, '--no-user', ...PACKAGES];
+  log(`Executando: ${bin} ${args.join(' ')}`);
+  execFileSync(bin, args, { stdio: 'inherit' });
 
   log('Bibliotecas essenciais instaladas com sucesso no site-packages embutido.');
 }
