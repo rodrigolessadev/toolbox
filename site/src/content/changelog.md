@@ -1,3 +1,11 @@
+## v1.37.1 - 2026-12-23
+
+## Toolbox v1.37.1
+
+### Fixed
+- **Release Windows com Python Embedded (#187):** Adicionados `actions/setup-python` (`3.12`, SHA fixado) e `npm run prepare:runtime` ao job `release` (exclusivamente em `windows-latest`) antes de `tauri-apps/tauri-action`, garantindo que o instalador Windows empacote `python.exe` e as dependências (`pywebview`, `boto3`, `requests`) sem exigir instalação global na máquina do usuário.
+- **Verificação de ABI 3.12 (#187):** `scripts/setup-embedded-python.js` agora valida que o interpretador usado pelo `pip` é Python `3.12` antes de instalar pacotes em `Lib/site-packages`, e o workflow de release falha caso sejam detectados binários `.pyd` incompatíveis (ex.: `cp313`).
+
 ## v1.37.0 - 2026-12-21
 
 ## Toolbox v1.37.0
