@@ -99,6 +99,34 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Setup Python 3.12 (for Windows embedded runtime)
+        if: matrix.platform == 'windows-latest'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Prepare embedded Python runtime (Windows)
+        if: matrix.platform == 'windows-latest'
+        run: npm run prepare:runtime
+
+      - name: Verify embedded Python runtime artifacts (Windows)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "src-tauri/resources/runtime/python/python.exe")) {
+            throw "python.exe não encontrado em src-tauri/resources/runtime/python/"
+          }
+          if (-not (Test-Path "src-tauri/resources/runtime/python/Lib/site-packages/webview")) {
+            throw "Pacote webview não encontrado em src-tauri/resources/runtime/python/Lib/site-packages/"
+          }
+          $incompatible = Get-ChildItem "src-tauri/resources/runtime/python/Lib/site-packages" -Recurse -Filter "*.pyd" |
+            Where-Object { $_.Name -match '\.cp3(?!12)\d+-' }
+          if ($incompatible) {
+            $names = ($incompatible | Select-Object -ExpandProperty Name) -join ", "
+            throw "Binários .pyd incompatíveis com Python 3.12 detectados: $names"
+          }
+          Write-Host "Runtime Python Embedded 3.12 validado com sucesso."
+
       - name: Build & publish release
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:

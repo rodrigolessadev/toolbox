@@ -1,3 +1,15 @@
+## v1.37.1 - 2026-12-23 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.1/Toolbox_1.37.1_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.1/toolbox_1.37.1_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.1/Toolbox_1.37.1_amd64.AppImage)
+<details>
+<summary>Ver detalhes da versao</summary>
+
+## Toolbox v1.37.1
+
+### Fixed
+- **Release Windows com Python Embedded (#187):** Adicionados `actions/setup-python` (`3.12`, SHA fixado) e `npm run prepare:runtime` ao job `release` (exclusivamente em `windows-latest`) antes de `tauri-apps/tauri-action`, garantindo que o instalador Windows empacote `python.exe` e as dependências (`pywebview`, `boto3`, `requests`) sem exigir instalação global na máquina do usuário.
+- **Verificação de ABI 3.12 (#187):** `scripts/setup-embedded-python.js` agora valida que o interpretador usado pelo `pip` é Python `3.12` antes de instalar pacotes em `Lib/site-packages`, e o workflow de release falha caso sejam detectados binários `.pyd` incompatíveis (ex.: `cp313`).
+
+</details>
+
 ## v1.37.0 - 2026-12-21 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/Toolbox_1.37.0_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/toolbox_1.37.0_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.37.0/Toolbox_1.37.0_amd64.AppImage)
 <details>
 <summary>Ver detalhes da versao</summary>
