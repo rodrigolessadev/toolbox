@@ -8,7 +8,7 @@ interface ToolboxProps {
   setQuery: (q: string) => void;
   tab: string;
   tabs: { id: string; label: string }[];
-  setTab: (t: any) => void;
+  setTab: (t: string) => void;
   activeIndex: number;
   setActiveIndex: (i: number) => void;
   onExecute: (name: string) => void;
@@ -110,7 +110,7 @@ export function Toolbox(props: ToolboxProps) {
           <button
             key={t.id}
             className={`tab ${tab === t.id ? "active" : ""}`}
-            onClick={() => setTab(t.id as any)}
+            onClick={() => setTab(t.id)}
           >
             {t.label}
           </button>

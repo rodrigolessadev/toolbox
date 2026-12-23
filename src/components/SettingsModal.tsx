@@ -93,7 +93,7 @@ export function SettingsModal({
       }
     })();
     return () => { cancelled = true; };
-  }, [open, onError]);
+  }, [open, onError, propTheme]);
 
   useEffect(() => {
     if (!open) return;
@@ -349,8 +349,12 @@ export function SettingsModal({
                   fontSize: "12px",
                   padding: "3px 8px",
                   borderRadius: "4px",
-                  background: pythonRuntime?.available ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)",
-                  color: pythonRuntime?.available ? "#10b981" : "#ef4444",
+                  background: pythonRuntime?.available
+                    ? "var(--md-sys-color-success-container)"
+                    : "var(--md-sys-color-error-container)",
+                  color: pythonRuntime?.available
+                    ? "var(--md-sys-color-on-success-container)"
+                    : "var(--md-sys-color-on-error-container)",
                   fontWeight: 500,
                 }}
               >
