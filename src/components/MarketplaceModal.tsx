@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ShoppingBag, RotateCw, X, ArrowUpCircle, AlertTriangle, ExternalLink } from "lucide-react";
 import { api, MarketplaceEntry } from "../lib/api";
 import { resolveLucideIcon, isImageIcon, FallbackPluginIcon } from "../lib/icons";
@@ -51,16 +51,7 @@ export function MarketplaceModal({
   const [pendingInstall, setPendingInstall] = useState<MarketplaceEntry | null>(null);
   const [pythonAvailable, setPythonAvailable] = useState(true);
 
-  // Carrega catálogo ao abrir
-  useEffect(() => {
-    if (!open) return;
-    setFilter("all");
-    setSearch("");
-    setPendingInstall(null);
-    loadCatalog();
-  }, [open]);
-
-  async function loadCatalog() {
+  const loadCatalog = useCallback(async () => {
     setLoading(true);
     try {
       const [data, pyStatus] = await Promise.all([
@@ -76,7 +67,16 @@ export function MarketplaceModal({
     } finally {
       setLoading(false);
     }
-  }
+  }, [onError]);
+
+  // Carrega catálogo ao abrir
+  useEffect(() => {
+    if (!open) return;
+    setFilter("all");
+    setSearch("");
+    setPendingInstall(null);
+    loadCatalog();
+  }, [open, loadCatalog]);
 
   async function handleInstall(entry: MarketplaceEntry) {
     const isUpdate = entry.status === "update_available";
@@ -319,8 +319,8 @@ export function MarketplaceModal({
           <div
             className="marketplace__runtime-warning"
             style={{
-              background: "rgba(245, 158, 11, 0.12)",
-              border: "1px solid rgba(245, 158, 11, 0.3)",
+              background: "var(--md-sys-color-warning-container)",
+              border: "1px solid var(--md-sys-color-warning)",
               borderRadius: "var(--radius-md, 8px)",
               padding: "10px 14px",
               margin: "0 24px 12px 24px",
@@ -328,12 +328,12 @@ export function MarketplaceModal({
               alignItems: "flex-start",
               gap: 12,
               fontSize: "12px",
-              color: "var(--fg, #e8eaed)",
+              color: "var(--md-sys-color-on-warning-container)",
             }}
           >
-            <AlertTriangle size={18} style={{ color: "#f59e0b", flexShrink: 0, marginTop: 2 }} />
+            <AlertTriangle size={18} style={{ color: "var(--md-sys-color-on-warning-container)", flexShrink: 0, marginTop: 2 }} />
             <div style={{ flex: 1 }}>
-              <strong style={{ color: "#f59e0b" }}>Pré-requisito ausente: Python não detectado</strong>
+              <strong style={{ color: "var(--md-sys-color-on-warning-container)" }}>Pré-requisito ausente: Python não detectado</strong>
               <div style={{ marginTop: 2, color: "var(--fg-muted, #8b94a3)", fontSize: "11.5px" }}>
                 Plugins baseados em Python requerem a instalação do interpretador Python 3 no computador.
               </div>
@@ -417,9 +417,9 @@ export function MarketplaceModal({
                       <span
                         className="marketplace__badge"
                         style={{
-                          background: "rgba(245, 158, 11, 0.18)",
-                          color: "#f59e0b",
-                          border: "1px solid rgba(245, 158, 11, 0.35)",
+                          background: "var(--md-sys-color-warning-container)",
+                          color: "var(--md-sys-color-on-warning-container)",
+                          border: "1px solid var(--md-sys-color-warning)",
                         }}
                         title="Requer interpretador Python instalado"
                       >

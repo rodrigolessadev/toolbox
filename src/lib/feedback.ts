@@ -142,7 +142,7 @@ export async function sendFeedback(input: FeedbackInput): Promise<FeedbackResult
     clearTimeout(timeoutId);
     const duration = Math.round(performance.now() - startTime);
 
-    let resData: any = {};
+    let resData: { status?: string; id?: string; message?: string } = {};
     try {
       resData = await response.json();
     } catch {
@@ -169,14 +169,15 @@ export async function sendFeedback(input: FeedbackInput): Promise<FeedbackResult
       success: false,
       error: 'Não foi possível enviar seu feedback agora. Tente novamente.',
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
     const duration = Math.round(performance.now() - startTime);
-    const isTimeout = err.name === 'AbortError';
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
+    const errMessage = err instanceof Error ? err.message : String(err);
 
     await logFeedback(
       'error',
-      `Excecao durante envio de feedback para Google Sheets (latencia: ${duration}ms, timeout: ${isTimeout}): ${err.message || String(err)}`
+      `Excecao durante envio de feedback para Google Sheets (latencia: ${duration}ms, timeout: ${isTimeout}): ${errMessage}`
     );
 
     return {
