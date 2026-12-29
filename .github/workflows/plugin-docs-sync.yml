@@ -1,0 +1,239 @@
+name: Plugin Docs Sync
+
+on:
+  repository_dispatch:
+    types: [plugin-docs-sync]
+  workflow_dispatch:
+    inputs:
+      plugin_id:
+        description: "ID do plugin (ex.: stract-json)"
+        required: true
+        type: string
+      version:
+        description: "Nova versão SemVer (ex.: 2.0.0)"
+        required: true
+        type: string
+      previous_version:
+        description: "Versão anterior (opcional)"
+        required: false
+        default: ""
+        type: string
+      bump_type:
+        description: "Tipo de bump (new, minor, major)"
+        required: false
+        default: "minor"
+        type: choice
+        options: [new, minor, major]
+      release_url:
+        description: "URL da release no toolbox-plugins (opcional)"
+        required: false
+        default: ""
+        type: string
+      download_url:
+        description: "URL do .zip da release (opcional)"
+        required: false
+        default: ""
+        type: string
+      release_notes:
+        description: "Notas da release em Markdown (opcional)"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Executar sem abrir branch/PR"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: plugin-docs-sync-${{ github.event.client_payload.plugin_id || inputs.plugin_id || 'manual' }}
+  cancel-in-progress: false
+
+jobs:
+  sync-plugin-doc:
+    name: Update Plugin Documentation PR
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Build payload JSON safely
+        id: payload
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PLUGIN_ID: ${{ inputs.plugin_id }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
+          INPUT_BUMP_TYPE: ${{ inputs.bump_type }}
+          INPUT_RELEASE_URL: ${{ inputs.release_url }}
+          INPUT_DOWNLOAD_URL: ${{ inputs.download_url }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          out_path = runner_temp / "plugin-docs-payload.json"
+
+          if os.environ["EVENT_NAME"] == "repository_dispatch":
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              payload = event.get("client_payload") or {}
+              dry_run = False
+          else:
+              payload = {
+                  "plugin_id": os.environ.get("INPUT_PLUGIN_ID", ""),
+                  "version": os.environ.get("INPUT_VERSION", ""),
+                  "previous_version": os.environ.get("INPUT_PREVIOUS_VERSION", ""),
+                  "bump_type": os.environ.get("INPUT_BUMP_TYPE", "minor"),
+                  "release_url": os.environ.get("INPUT_RELEASE_URL", ""),
+                  "download_url": os.environ.get("INPUT_DOWNLOAD_URL", ""),
+                  "release_notes": os.environ.get("INPUT_RELEASE_NOTES", ""),
+              }
+              dry_run = os.environ.get("INPUT_DRY_RUN", "false").lower() == "true"
+
+          out_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh_out:
+              gh_out.write(f"payload_path={out_path}\n")
+              gh_out.write(f"dry_run={'true' if dry_run else 'false'}\n")
+          PY
+
+      - name: Run unit tests for update-plugin-doc.py
+        run: python3 -m unittest scripts/test_update_plugin_doc.py -v
+
+      - name: Apply plugin documentation update
+        id: apply
+        env:
+          PAYLOAD_PATH: ${{ steps.payload.outputs.payload_path }}
+          DRY_RUN: ${{ steps.payload.outputs.dry_run }}
+        run: |
+          RESULT_PATH="$RUNNER_TEMP/plugin-docs-result.json"
+          ARGS=(--payload "$PAYLOAD_PATH" --output "$RESULT_PATH")
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 scripts/update-plugin-doc.py "${ARGS[@]}"
+
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          result = json.loads(Path(os.environ["RUNNER_TEMP"], "plugin-docs-result.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh_out:
+              gh_out.write(f"plugin_id={result['plugin_id']}\n")
+              gh_out.write(f"version={result['version']}\n")
+              gh_out.write(f"action={result['action']}\n")
+              gh_out.write(f"has_changes={'true' if result['has_changes'] else 'false'}\n")
+              gh_out.write(f"branch=docs/plugin-{result['plugin_id']}-v{result['version']}\n")
+          PY
+
+      - name: Skip when no changes or dry-run
+        if: steps.apply.outputs.has_changes != 'true' || steps.payload.outputs.dry_run == 'true'
+        run: echo "Nenhuma alteração aplicada (has_changes=${{ steps.apply.outputs.has_changes }}, dry_run=${{ steps.payload.outputs.dry_run }})."
+
+      - name: Validate Astro site build
+        if: steps.apply.outputs.has_changes == 'true' && steps.payload.outputs.dry_run != 'true'
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit, push branch and open or update PR
+        if: steps.apply.outputs.has_changes == 'true' && steps.payload.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ steps.apply.outputs.branch }}
+          PLUGIN_ID: ${{ steps.apply.outputs.plugin_id }}
+          PLUGIN_VERSION: ${{ steps.apply.outputs.version }}
+          DOC_ACTION: ${{ steps.apply.outputs.action }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          TARGET_FILE="site/src/content/plugins/${PLUGIN_ID}.md"
+          if [ -z "$(git status --porcelain -- "$TARGET_FILE")" ]; then
+            echo "Arquivo $TARGET_FILE sem mudanças no git."
+            exit 0
+          fi
+
+          git checkout -B "$BRANCH_NAME"
+          git add "$TARGET_FILE"
+          if [ "$DOC_ACTION" = "created" ]; then
+            COMMIT_MSG="docs(plugins): adicionar página de ${PLUGIN_ID} (v${PLUGIN_VERSION})"
+            PR_TITLE="docs(plugins): adicionar documentação de ${PLUGIN_ID} v${PLUGIN_VERSION}"
+          else
+            COMMIT_MSG="docs(plugins): atualizar ${PLUGIN_ID} para v${PLUGIN_VERSION}"
+            PR_TITLE="docs(plugins): atualizar ${PLUGIN_ID} para v${PLUGIN_VERSION}"
+          fi
+          git commit -m "$COMMIT_MSG"
+          git fetch origin "$BRANCH_NAME" 2>/dev/null || true
+          git push --force-with-lease origin "$BRANCH_NAME"
+
+          BODY_FILE="$RUNNER_TEMP/plugin-docs-pr-body.md"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          res = json.loads(Path(os.environ["RUNNER_TEMP"], "plugin-docs-result.json").read_text(encoding="utf-8"))
+          prev = res.get("previous_version") or "N/A"
+          bump = res.get("bump_type") or "minor"
+          release_url = res.get("release_url") or ""
+          download_url = res.get("download_url") or ""
+          plugin_id = res["plugin_id"]
+          version = res["version"]
+          action_label = "Página criada" if res["action"] == "created" else "Frontmatter e seção de novidades atualizados"
+
+          lines = [
+              f"## Atualização Automática de Documentação — `{plugin_id}` v{version}",
+              "",
+              f"- **Ação:** {action_label}",
+              f"- **Bump:** `{prev}` → `{version}` (`{bump}`)",
+          ]
+          if release_url:
+              lines.append(f"- **Release:** [{plugin_id}-{version}]({release_url})")
+          if download_url:
+              lines.append(f"- **Download:** `{download_url}`")
+          lines.extend([
+              "",
+              "### Checklist de Revisão Editorial",
+              "- [ ] Conferir título, descrição e tags no frontmatter.",
+              "- [ ] Validar exemplos de uso, atalhos e capturas/ícones.",
+              "- [ ] Conferir preview da Vercel antes do merge.",
+              "",
+              "> Gerado automaticamente via `repository_dispatch` (`plugin-docs-sync`).",
+          ])
+          Path(os.environ["RUNNER_TEMP"], "plugin-docs-pr-body.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+          EXISTING_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH_NAME" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --repo "$GITHUB_REPOSITORY" --title "$PR_TITLE" --body-file "$BODY_FILE" --add-label "documentation"
+            echo "PR #${EXISTING_PR} atualizada."
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body-file "$BODY_FILE" --label "documentation"
+          fi
