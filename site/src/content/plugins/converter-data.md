@@ -1,20 +1,20 @@
 ---
 id: "converter-data"
 name: "Converter Data"
-description: "Converte data e hora para número serial Excel/Lotus e vice-versa."
-version: "1.0.1"
+description: "Converte data e hora para número serial Excel/Lotus, Epoch Unix e ISO 8601 (e vice-versa)."
+version: "1.2.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "converter-data"
 icon: "calendar-sync"
-tags: ["excel", "data", "conversão", "utilidade"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/converter-data-1.0.1/converter-data.zip"
-updated_at: "2026-08-18"
+tags: ["excel", "data", "epoch", "unix", "iso8601", "conversão", "utilidade"]
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/converter-data-1.2.0/converter-data.zip"
+updated_at: "2026-08-26"
 ---
 
-# 📅 Conversor de Data e Serial Excel
+# 📅 Conversor de Data, Serial Excel, Epoch Unix e ISO 8601
 
-O **Converter Data** realiza a conversão bidirecional entre datas/horas civis convencionais e o formato de **Número Serial do Excel** (base `30/12/1899`), muito utilizado em integrações de banco de dados, relatórios e fórmulas de planilhas.
+O **Converter Data** realiza a conversão bidirecional entre datas/horas civis convencionais, **Número Serial do Excel/Lotus** (base `30/12/1899`), **Epoch Unix** (segundos/milissegundos) e **ISO 8601**, agilizando integrações de banco de dados, análise de logs e planilhas.
 
 ---
 
@@ -27,23 +27,21 @@ O **Converter Data** realiza a conversão bidirecional entre datas/horas civis c
 
 ## 📖 Guia Passo a Passo
 
-### 1. Converter Data e Hora para Serial Excel
-1. No campo **Data**, digite a data desejada no formato `AAAA-MM-DD` (ex: `2026-08-18`).
-2. No campo **Hora**, digite o horário no formato `HH:MM` (ex: `14:30`).
-3. O número serial correspondente (ex: `46252.604167`) é gerado automaticamente no quadro inferior.
-4. Clique em cima do número serial ou no botão **Copiar** para transferi-lo para a Área de Transferência.
+### 1. Converter Data e Hora → Serial Excel, Epoch Unix e ISO 8601
+1. Informe **Data** (`AAAA-MM-DD`, ex.: `2026-08-26`) e **Hora** (`HH:MM`, ex.: `14:30`).
+2. O plugin gera instantaneamente os valores equivalentes em **Serial Excel**, **Epoch Unix** e **ISO 8601**.
+3. Clique no valor ou em **Copiar** para transferir para a área de transferência.
 
-### 2. Converter Serial Excel de Volta para Data e Hora
-1. Caso você tenha um número serial (ex: `45500.5`), cole-o no campo **Número Serial**.
-2. Clique no botão **Converter para Data**.
-3. Os campos **Data** e **Hora** serão atualizados instantaneamente com o valor legível correspondente.
+### 2. Converter Serial Excel, Epoch Unix ou ISO 8601 → Data e Hora
+1. Cole o valor desejado no campo correspondente (ex.: serial `45500.5`, timestamp Unix ou string ISO `2026-08-26T14:30:00Z`).
+2. Acione a conversão para obter a data e hora legíveis equivalentes.
 
 ---
 
-## 💡 Dicas Úteis & Como Evitar Erros
+## 💡 Dicas Úteis
 
 > [!TIP]
-> **Data Padrão**: Ao abrir a tela, o plugin já vem pré-preenchido com a data e horário atual do seu computador, permitindo obter o serial de hoje em 1 segundo.
+> **Data Padrão:** Ao abrir a janela, o plugin já vem pré-preenchido com a data e horário atuais do computador.
 
 > [!WARNING]
-> Certifique-se de usar o formato `AAAA-MM-DD` com 4 dígitos no ano para evitar interpretações ambíguas de século.
+> Utilize sempre o ano com 4 dígitos (`AAAA-MM-DD`) para evitar interpretações ambíguas.

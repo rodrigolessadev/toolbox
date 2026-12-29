@@ -18,7 +18,7 @@ const features = [
   {
     icon: '⚡',
     title: 'Abertura instantânea',
-    description: 'Atalho global Ctrl+Space abre a paleta de qualquer lugar do Windows.',
+    description: 'Atalho global Ctrl+Space abre a paleta de qualquer lugar no Windows e Linux.',
   },
   {
     icon: '🔌',
@@ -33,7 +33,7 @@ const features = [
   {
     icon: '🪶',
     title: 'Leve como pluma',
-    description: 'Build Tauri ~5–10 MB, janela transparente e sempre no topo.',
+    description: 'Build Tauri ~5–10 MB, janela nativa leve e sempre no topo.',
   },
   {
     icon: '🎨',
@@ -51,7 +51,7 @@ const features = [
 <Base>
   <section class="hero">
     <div class="hero-text">
-      <span class="badge">v1.22+ · Tauri 2 + Rust + React</span>
+      <span class="badge">{latestRelease?.tag_name ? `${latestRelease.tag_name} · ` : 'v1.38+ · '}Tauri 2 + Rust + React</span>
       <h1>Launcher inteligente para Windows & Linux com sistema de <span class="accent">plugins</span></h1>
       <p class="lead">
         {SITE.description}
@@ -84,7 +84,7 @@ const features = [
     <pre><code>git clone {SITE.github.replace('https://github.com/', '')}.git
 cd toolbox &amp;&amp; npm install &amp;&amp; npm run tauri:dev</code></pre>
     <p class="text-muted">
-      Pré-requisitos: Rust 1.77+, Node 18+, Python 3.7+ e Microsoft C++ Build Tools.
+      Pré-requisitos: Rust 1.77+, Node 24+, Python 3.12+ (Embedded 3.12.9 no Windows) e Microsoft C++ Build Tools / WebKitGTK.
       Veja também <a href="/docs/commands">como cadastrar comandos</a> e o
       <a href="/docs/plugins">guia de plugins</a>.
     </p>

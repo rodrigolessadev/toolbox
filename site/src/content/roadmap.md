@@ -3,41 +3,44 @@ title: "Roadmap do Toolbox"
 description: "Funcionalidades entregues recentemente e próximos passos do ecossistema Toolbox."
 ---
 
-Esta página reúne o histórico de **funcionalidades entregues recentemente** e os **próximos passos planejados** para a evolução contínua do Toolbox.
+Esta página reúne o histórico de **funcionalidades entregues recentemente** e os **próximos passos planejados** para o ecossistema Toolbox.
 
 ---
 
 ## ✅ Funcionalidades Entregues Recentemente
 
 ### 1. Ecossistema & Marketplace
-- **Marketplace de Plugins Integrado:** Download, instalação, atualização e desinstalação de plugins oficiais em 1 clique via catálogo remoto (`catalog.json`).
-- **Hub de Release Automatizado (`toolbox-release`):** Quality gates, verificação de integridade e publicação automatizada no GitHub Releases.
-- **Padrão Oficial Material Design 3:** Unificação visual de todos os plugins com `pywebview` e tokens compartilhados (`toolbox-tokens`).
+- **Marketplace de Plugins Integrado:** download, instalação, atualização (individual ou em lote) e desinstalação de 8 plugins oficiais via `catalog.json`.
+- **Sincronização Automática de Documentação:** workflow `plugin-docs-sync` abrindo PRs automáticos de documentação em releases `new`, `minor` e `major`.
+- **Hub de Release Automatizado (`toolbox-release`):** Quality Gates, botões de bump SemVer e publicação padronizada no GitHub Releases.
+- **Padrão Oficial Material Design 3:** unificação visual com `shared/web_utils.py`, `shared/ui/` e tokens compartilhados (`toolbox-tokens`).
 
-### 2. Segurança & Armazenamento
-- **Cofre Seguro (Safe) & Hub KeePassXC:** Criptografia ponta a ponta (Argon2id + AES-256-GCM), autenticação biométrica via Windows Hello com proteção reforçada de hardware (`DPP1:`) e sincronização em tempo real com KeePassXC Desktop.
-- **Banco de Dados Central SQLite com FTS5:** Migração completa da persistência para `%APPDATA%\com.toolbox.desktop\toolbox.db` com busca textual ultrarrápida e histórico estruturado.
-- **Exportação Criptografada (SafePack):** Backup seguro de dados com derivação de chave de alta entropia.
+### 2. Multiplataforma, Segurança & Armazenamento
+- **Empacotamento Multiplataforma (Windows & Linux):** instaladores nativos `.exe`/`.msi` (com Python Embedded 3.12.9) e `.deb`/`.AppImage` (com auto-update in-place no Linux), além de suporte a WSL2.
+- **Banco de Dados Central SQLite com FTS5:** persistência unificada em `toolbox.db` com busca instantânea, histórico e backup/sincronização automática.
+- **Credenciais Temporárias (`temp-secret`):** armazenamento efêmero criptografado com **AES-256-GCM + Windows DPAPI** junto às pastas de evidências.
 
-### 3. Integração de Sistema & Produtividade
-- **Logon AWS SSO & Túneis SSM:** Fluxo One-Click Connect com status dinâmico na barra de tarefas e na bandeja do Windows (*System Tray*).
-- **Visualizador de Markdown (GFM):** Editor com múltiplas abas, retenção de sessão (*Hot Exit*), live watch e renderização aprimorada de código aninhado.
-- **Novo Ticket & Extrator de Logs:** Criação padronizada de chamados e recorte temporal inteligente de logs massivos.
+### 3. Produtividade & Ferramentas Integradas
+- **Snippets de Texto:** expansão rápida e cópia em 1 clique de templates reutilizáveis direto pela paleta.
+- **Scripts Inline (PowerShell / Batch):** execução rápida de automações sem arquivos avulsos no disco, com elevação UAC (`Ctrl+Shift+Enter`).
+- **Descoberta de Comandos do PATH & Ícones Personalizados:** integração nativa com utilitários do sistema e customização visual.
+- **Editores CodeMirror 6 & Temas Compartilhados:** **Visualizador de Markdown (GFM)** e **Stract JSON (Editor/Visualizador JSON & Logs Kibana)** compartilhando `editor_themes/` e tema padrão Dracula.
+- **Visualizador de Documentos (`office-viewer`) & Logon AWS (`logon-aws`):** leitura offline de planilhas/docs e conexão SSO/SSM One-Click (com instalador Windows standalone).
 
 ---
 
 ## 🎯 Próximos Passos & Em Desenvolvimento
 
 ### Conforto & Customização
-- **Atalhos Globais Customizáveis:** Permitir ao usuário redefinir a combinação de teclas principal além do padrão `Ctrl + Space`.
-- **Agrupamento de Comandos:** Organizar atalhos em grupos/pastas (ex.: Trabalho, QA, Pessoal, Infraestrutura).
-- **Modo Barra Compacta:** Opção de fixar uma barra de busca minimalista na tela.
+- **Atalhos Globais Customizáveis:** permitir redefinir a combinação principal além de `Ctrl + Space`.
+- **Agrupamento de Comandos:** organizar atalhos em grupos/pastas (ex.: Trabalho, QA, Infraestrutura).
+- **Modo Barra Compacta:** opção de barra de busca minimalista fixada na tela.
 
-### Automações & Produtividade
-- **Workflows Encadeados:** Executar sequências de comandos encadeados (ex.: conectar túnel AWS -> abrir DBeaver -> abrir chamados).
-- **Snippets de Texto:** Expansão rápida de textos e templates na área de transferência.
-- **Agendamento de Tarefas Locais:** Execução periódica de rotinas de limpeza ou sincronização.
+### Automações & Ecossistema
+- **Workflows Encadeados:** executar sequências de comandos (ex.: conectar túnel AWS → abrir DBeaver).
+- **Agendamento de Tarefas Locais:** rotinas periódicas de limpeza ou sincronização.
+- **Extensão da CLI & Novos Plugins:** expansão do catálogo oficial mantendo o padrão offline M3.
 
 ### Nuvem & Distribuição
-- **Sincronização Híbrida em Nuvem:** Backup cifrado opcional para Google Cloud Storage ou OneDrive.
-- **Empacotamento Multiplataforma:** Suporte oficial e empacotamento para distribuições Linux e macOS.
+- **Sincronização Híbrida em Nuvem:** backup cifrado opcional para provedores externos.
+- **Suporte a macOS:** avaliação de empacotamento e atalhos globais para macOS.
