@@ -36,7 +36,7 @@ Publique uma página ou seção pública (ex.: no `README.md`, `SECURITY.md` ou 
 
 ## 3. Passo a Passo de Submissão
 
-1. Acesse [https://signpath.io/foundation](https://signpath.io/foundation) (informações gerais em [https://signpath.org/](https://signpath.org/)).
+1. Acesse [https://signpath.io/solutions/open-source-community](https://signpath.io/solutions/open-source-community) ou [https://signpath.org/](https://signpath.org/) (portal da SignPath Foundation).
 2. Preencha o formulário de aplicação indicando:
    - URL do repositório (`https://github.com/rodrigolessadev/toolbox`);
    - Licença (`MIT`);
