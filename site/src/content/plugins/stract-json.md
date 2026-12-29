@@ -1,14 +1,14 @@
 ---
 id: "stract-json"
 name: "Stract JSON"
-description: "Editor e visualizador de JSON & Logs Kibana com CodeMirror 6, tema Dracula, múltiplas abas, Explorador, Sumário navegável, expansão de escapes e filtro por campo."
-version: "2.1.0"
+description: "Extração de estruturas JSON embutidas em logs e textos não estruturados."
+version: "2.3.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "stract-json"
 icon: "scan-search"
 tags: ["dev", "json", "kibana", "logs", "editor", "extração", "dados"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.1.0/stract-json.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.3.0/stract-json.zip"
 updated_at: "2026-12-29"
 ---
 
@@ -57,3 +57,26 @@ O **Stract JSON** evoluiu de um extrator simples para um **Editor e Visualizador
 - `Ctrl + W`: Fechar Aba Ativa
 - `Ctrl + F`: Buscar / Substituir (pt-BR)
 - `Ctrl + Tab` / `Ctrl + 1..9`: Navegar entre Abas
+
+---
+
+<!-- docs-sync:start -->
+<!-- docs-sync: v2.3.0 -->
+
+## 🆕 Novidades na v2.3.0
+
+## Stract JSON v2.3.0
+
+### Novidades
+- **Pré-visualização somente leitura de imagens:** suporte nativo a `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.ico` e `.svg` (via `<img>`, com controles de zoom e ajuste à tela).
+- **Pré-visualização somente leitura de PDF:** abertura em aba com `Blob URL` e botão **Abrir no visualizador do sistema** como fallback.
+- **Pré-visualização Office embutida (reuso em runtime):** arquivos `.csv`, `.xls`, `.xlsx`, `.docx` e `.doc` reutilizam o `office-viewer` instalado sob demanda (sem duplicar bibliotecas no `.zip`). Sem o `office-viewer` instalado, exibe aviso amigável orientando a instalação pelo Marketplace.
+- **Edição restrita a `.json`:** logs/textos não-`.json` mantêm o Leitor Inteligente com CodeMirror em modo `readOnly` (mantendo cópia e `Extrair → Nova Aba`), enquanto imagens/PDF/Office exibem badge **Somente leitura**, **Sumário** informativo e ícones diferenciados no Explorador (modo `Tudo`).
+- **Hot Exit leve:** sessões salvam apenas metadados/caminhos para abas de preview, sem gravar `base64` ou conteúdo binário.
+
+## What's Changed
+* feat(stract-json): pré-visualização somente leitura de imagens, PDF e Office (Closes #369) by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/371
+
+
+**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/markdown-viewer-1.18.0...stract-json-2.3.0
+<!-- docs-sync:end -->
