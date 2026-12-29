@@ -10,6 +10,7 @@ mod marketplace;
 pub mod migration;
 mod paths;
 pub mod plugin;
+pub mod policy;
 pub mod protocol;
 pub mod runtimes;
 pub mod system_commands;
@@ -77,6 +78,9 @@ pub struct InstallUpdateResult {
 
 #[tauri::command]
 async fn install_update(app: tauri::AppHandle) -> Result<InstallUpdateResult, String> {
+    if !policy::load_policy().allow_auto_update {
+        return Err("Atualizações automáticas desabilitadas por política corporativa.".to_string());
+    }
     let updater = app.updater().map_err(|e| e.to_string())?;
     let update = updater
         .check()
@@ -240,6 +244,9 @@ pub struct UpdateCheckResult {
 
 #[tauri::command]
 async fn check_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, String> {
+    if !policy::load_policy().allow_auto_update {
+        return Err("Verificação de atualizações desabilitada por política corporativa.".to_string());
+    }
     let updater = app.updater().map_err(|e| e.to_string())?;
     match updater.check().await {
         Ok(Some(update)) => {
@@ -473,6 +480,8 @@ pub fn run() {
             marketplace::install_plugin,
             marketplace::remove_plugin,
             marketplace::list_installed_plugins,
+            marketplace::clear_local_cache,
+            policy::get_policy,
             runtimes::check_runtime_status,
             runtimes::check_all_runtimes,
             logger::log_event,
@@ -484,6 +493,10 @@ pub fn run() {
 /// Verifica se existe uma nova versão disponível e dispara a instalação.
 /// Roda em background — erros de rede são silenciados para não atrapalhar o uso.
 async fn check_for_updates(app: tauri::AppHandle) {
+    if !policy::load_policy().allow_auto_update {
+        log::info!("Auto-update desabilitado por política corporativa.");
+        return;
+    }
     let updater = match app.updater() {
         Ok(u) => u,
         Err(_) => return,

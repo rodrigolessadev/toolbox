@@ -11,144 +11,6 @@ use tauri::AppHandle;
 const CATALOG_URL: &str =
     "https://raw.githubusercontent.com/rodrigolessadev/toolbox-plugins/main/catalog.json";
 
-const FALLBACK_CATALOG_JSON: &str = r#"{
-  "version": "1.0",
-  "updated_at": "2026-08-19",
-  "plugins": [
-    {
-      "id": "calc-jornadas",
-      "name": "Calculadora de Jornadas",
-      "version": "1.2.0",
-      "description": "Calcula horas normais, noturnas e noturnas reduzidas por jornada de trabalho.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["rh", "jornada", "horas", "trabalho"],
-      "icon": "clock-3",
-      "command": "calc-jornadas",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/calc-jornadas-1.2.0/calc-jornadas.zip"
-    },
-    {
-      "id": "converter-data",
-      "name": "Converter Data",
-      "version": "1.1.0",
-      "description": "Converte data e hora para número serial Excel/Lotus e vice-versa.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["excel", "data", "conversão", "utilidade"],
-      "icon": "calendar-sync",
-      "command": "converter-data",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/converter-data-1.1.0/converter-data.zip"
-    },
-    {
-      "id": "cpf",
-      "name": "Validador de CPF",
-      "version": "1.1.0",
-      "description": "Valida e gera CPFs com interface gráfica. Suporta formatação automática e cópia para área de transferência.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["utilidade", "cpf", "validação"],
-      "icon": "badge-check",
-      "command": "cpf",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/cpf-1.1.0/cpf.zip"
-    },
-    {
-      "id": "gerador-afd",
-      "name": "Gerador de AFD",
-      "version": "1.1.0",
-      "description": "Gera arquivo AFD (Arquivo de Fonte de Dados) no padrão REP-C com CRC16. Suporta múltiplos colaboradores, horários e intervalo de datas.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["rh", "ponto", "afd", "rep"],
-      "icon": "file-clock",
-      "command": "gerador-afd",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/gerador-afd-1.1.0/gerador-afd.zip"
-    },
-    {
-      "id": "gerador-json",
-      "name": "Gerador de JSON",
-      "version": "1.1.0",
-      "description": "Gera mock data em JSON (Pessoa, Produto, Usuário) com quantidade configurável e cópia para área de transferência.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["dev", "json", "mock", "dados"],
-      "icon": "file-json",
-      "command": "gerador-json",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/gerador-json-1.1.0/gerador-json.zip"
-    },
-    {
-      "id": "gerador-marcacoes",
-      "name": "Gerador de Marcações SQL",
-      "version": "2.3.0",
-      "description": "Gera INSERTs SQL para a tabela R070ACC compatíveis com SQL Server e Oracle. Suporta campos opcionais dinâmicos, múltiplos horários e intervalo de datas.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["sql", "banco de dados", "insert"],
-      "icon": "database",
-      "command": "gerador-marcacoes",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/gerador-marcacoes-2.3.0/gerador-marcacoes.zip"
-    },
-    {
-      "id": "har-kibana-planner",
-      "name": "HAR Kibana Planner",
-      "version": "1.1.0",
-      "description": "Gera planos de consulta determinísticos no Elasticsearch/Kibana a partir de arquivos HAR 1.2.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["har-kibana-planner"],
-      "icon": "search-code",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/har-kibana-planner-1.1.0/har-kibana-planner.zip"
-    },
-    {
-      "id": "stract-json",
-      "name": "Stract JSON",
-      "version": "1.1.0",
-      "description": "Extrai valores de um campo específico a partir de um JSON colado. Útil para transformar listas de objetos em listas de valores.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["dev", "json", "extração", "dados"],
-      "icon": "scan-search",
-      "command": "stract-json",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-1.1.0/stract-json.zip"
-    },
-    {
-      "id": "stract-log",
-      "name": "Stract Log",
-      "version": "1.1.0",
-      "description": "Filtra e extrai blocos de log por nível, parâmetro adicional e regra de recorrência (mais recente / mais antiga). Salva o resultado em um arquivo .log ao lado do original.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["log", "suporte", "filtro", "análise"],
-      "icon": "file-search",
-      "command": "stract-log",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-log-1.1.0/stract-log.zip"
-    },
-    {
-      "id": "analysis-orchestrator",
-      "name": "Analysis Orchestrator",
-      "version": "1.1.0",
-      "description": "Orquestra a análise ponta a ponta executando sanitização, filtragem, otimização, timeline e evidências.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["logs", "har", "timeline", "orchestrator", "incident"],
-      "icon": "workflow",
-      "command": "analysis-orchestrator",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/analysis-orchestrator-1.1.0/analysis-orchestrator.zip"
-    },
-    {
-      "id": "novo-ticket",
-      "name": "Novo Ticket",
-      "version": "1.3.1",
-      "description": "Criação de tickets (CLIENTE_TICKET) e extrator temporal de logs com interface moderna pywebview e tema dark oficial.",
-      "author": "Rodrigo Lessa",
-      "language": "python",
-      "tags": ["ticket", "atendimento", "suporte", "diretorio", "logs", "filtro", "utilidade"],
-      "icon": "ticket",
-      "command": "novo-ticket",
-      "download_url": "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/novo-ticket-1.3.1/novo-ticket.zip"
-    }
-  ]
-}"#;
-
 fn default_language() -> String {
     "python".to_string()
 }
@@ -218,11 +80,36 @@ pub struct MarketplaceEntry {
 // ─────────────────────── Helpers de Segurança ───────────────────────
 
 /// Calcula o hash SHA-256 de um buffer de bytes e retorna como string hexadecimal.
-#[allow(dead_code)]
 pub fn calculate_sha256(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     format!("{:x}", hasher.finalize())
+}
+
+/// Valida o hash SHA-256 do pacote baixado quando informado no catálogo ou quando exigido por política.
+pub fn verify_plugin_sha256(
+    bytes: &[u8],
+    expected_sha256: Option<&str>,
+    require_sha256: bool,
+) -> Result<(), String> {
+    let expected = expected_sha256.map(|s| s.trim()).unwrap_or("");
+    if expected.is_empty() {
+        if require_sha256 {
+            return Err(
+                "Instalação bloqueada por política corporativa: checksum SHA-256 obrigatório ausente no catálogo."
+                    .to_string(),
+            );
+        }
+        return Ok(());
+    }
+
+    let actual = calculate_sha256(bytes);
+    if !actual.eq_ignore_ascii_case(expected) {
+        return Err(format!(
+            "Erro de integridade (SHA-256 inválido). Esperado: {expected}, obtido: {actual}. O download pode ter sido corrompido ou adulterado."
+        ));
+    }
+    Ok(())
 }
 
 /// Verifica se um caminho de destino de extração é seguro e não escapa do diretório raiz do plugin (prevenção Zip Slip).
@@ -264,10 +151,17 @@ fn load_catalog_cache(app: &AppHandle) -> Option<Catalog> {
     None
 }
 
-fn load_fallback_catalog() -> Catalog {
-    log::info!("Utilizando catálogo embutido de contingência.");
-    serde_json::from_str::<Catalog>(FALLBACK_CATALOG_JSON)
-        .expect("Catálogo de contingência embutido deve ser sempre válido")
+/// Remove o arquivo de cache local do catálogo do Marketplace (preservando comandos e banco).
+#[tauri::command]
+pub fn clear_local_cache(app: AppHandle) -> Result<usize, String> {
+    let mut removed = 0usize;
+    let cache_path = catalog_cache_path(&app);
+    if cache_path.exists() {
+        fs::remove_file(&cache_path)
+            .map_err(|e| format!("Falha ao remover cache do catálogo: {e}"))?;
+        removed += 1;
+    }
+    Ok(removed)
 }
 
 async fn fetch_remote_catalog_body() -> Result<String, String> {
@@ -321,6 +215,11 @@ async fn fetch_remote_catalog_body() -> Result<String, String> {
 /// Busca o catálogo remoto e compara com os plugins instalados localmente.
 #[tauri::command]
 pub async fn fetch_catalog(app: AppHandle) -> Result<Vec<MarketplaceEntry>, String> {
+    let policy = crate::policy::load_policy();
+    if !policy.allow_marketplace {
+        return Err("Marketplace desabilitado por política corporativa.".to_string());
+    }
+
     let catalog = match fetch_remote_catalog_body().await {
         Ok(body) => match serde_json::from_str::<Catalog>(&body) {
             Ok(remote_catalog) => {
@@ -329,12 +228,18 @@ pub async fn fetch_catalog(app: AppHandle) -> Result<Vec<MarketplaceEntry>, Stri
             }
             Err(e) => {
                 log::warn!("Falha ao desserializar catálogo remoto ({e}), tentando cache local...");
-                load_catalog_cache(&app).unwrap_or_else(load_fallback_catalog)
+                load_catalog_cache(&app).ok_or_else(|| {
+                    "Catálogo remoto inválido e nenhum cache local encontrado. Verifique a conexão com o GitHub."
+                        .to_string()
+                })?
             }
         },
         Err(e) => {
-            log::warn!("{e}, buscando fallback local...");
-            load_catalog_cache(&app).unwrap_or_else(load_fallback_catalog)
+            log::warn!("{e}, tentando cache local do último catálogo baixado...");
+            load_catalog_cache(&app).ok_or_else(|| {
+                "Não foi possível obter o catálogo oficial do Marketplace e nenhum cache local está disponível. Verifique sua conexão ou proxy."
+                    .to_string()
+            })?
         }
     };
 
@@ -343,6 +248,7 @@ pub async fn fetch_catalog(app: AppHandle) -> Result<Vec<MarketplaceEntry>, Stri
     let entries = catalog
         .plugins
         .into_iter()
+        .filter(|p| policy.is_plugin_allowed(&p.id))
         .map(|p| {
             let status = match installed.get(&p.id) {
                 None => "available".to_string(),
@@ -369,6 +275,17 @@ pub async fn install_plugin(
     expected_sha256: Option<String>,
     app: AppHandle,
 ) -> Result<String, String> {
+    let policy = crate::policy::load_policy();
+    if !policy.allow_marketplace {
+        return Err("Instalação bloqueada: Marketplace desabilitado por política corporativa.".to_string());
+    }
+    if !policy.is_plugin_allowed(&plugin_id) {
+        return Err(format!(
+            "Instalação bloqueada: o plugin '{}' não está autorizado pela política corporativa.",
+            plugin_id
+        ));
+    }
+
     if download_url.is_empty() {
         return Err(format!(
             "Plugin '{}' não possui URL de download disponível.",
@@ -469,23 +386,18 @@ pub async fn install_plugin(
         }
     };
 
-    // 2. Validação SHA-256 (se fornecido no catálogo)
-    if let Some(expected) = expected_sha256 {
-        if !expected.is_empty() {
-            let actual = calculate_sha256(&bytes);
-            if !actual.eq_ignore_ascii_case(&expected) {
-                log::error!(
-                    "Integridade violada para '{}'. Esperado: {}, Obtido: {}",
-                    plugin_id,
-                    expected,
-                    actual
-                );
-                return Err(format!(
-                    "Erro de integridade (SHA-256 inválido). O download pode ter sido corrompido ou adulterado."
-                ));
-            }
-            log::info!("Checksum SHA-256 verificado com sucesso para '{}'", plugin_id);
-        }
+    // 2. Validação SHA-256 (quando fornecido no catálogo ou exigido por política corporativa)
+    verify_plugin_sha256(
+        &bytes,
+        expected_sha256.as_deref(),
+        policy.require_plugin_sha256,
+    )
+    .map_err(|err| {
+        log::error!("Falha de integridade SHA-256 para '{}': {}", plugin_id, err);
+        err
+    })?;
+    if expected_sha256.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false) {
+        log::info!("Checksum SHA-256 verificado com sucesso para '{}'", plugin_id);
     }
 
     // 3. Preparação do diretório de destino
@@ -707,7 +619,7 @@ fn installed_map(app: &AppHandle) -> HashMap<String, String> {
     map
 }
 
-/// Detecta se todas as entradas do ZIP compartilham uma única pasta raiz (ex: "calc-jornadas/").
+/// Detecta se todas as entradas do ZIP compartilham uma única pasta raiz (ex: "meu-plugin/").
 fn find_common_root_dir<R: std::io::Read + std::io::Seek>(
     archive: &mut zip::ZipArchive<R>,
 ) -> Option<PathBuf> {
@@ -787,11 +699,21 @@ mod tests {
     }
 
     #[test]
-    fn test_fallback_catalog_is_valid() {
-        let cat = load_fallback_catalog();
-        assert!(!cat.plugins.is_empty(), "Catálogo fallback não pode ser vazio");
-        assert!(cat.plugins.iter().any(|p| p.id == "calc-jornadas"));
-        assert!(cat.plugins.iter().any(|p| p.id == "gerador-afd"));
+    fn test_verify_plugin_sha256() {
+        let data = b"toolbox-plugin-test";
+        let valid_hash = "424c0240981ee80abdfd9912af0e3a6b18990c1ecbec1e25046f7424cbeb649a";
+        let upper_hash = valid_hash.to_ascii_uppercase();
+
+        assert!(verify_plugin_sha256(data, Some(valid_hash), false).is_ok());
+        assert!(verify_plugin_sha256(data, Some(&upper_hash), true).is_ok());
+        assert!(verify_plugin_sha256(data, None, false).is_ok());
+        assert!(verify_plugin_sha256(data, Some(""), false).is_ok());
+
+        let err_mismatch = verify_plugin_sha256(data, Some("0000"), false).unwrap_err();
+        assert!(err_mismatch.contains("SHA-256 inválido"));
+
+        let err_missing_required = verify_plugin_sha256(data, None, true).unwrap_err();
+        assert!(err_missing_required.contains("política corporativa"));
     }
 
     #[test]
@@ -839,13 +761,13 @@ mod tests {
 
     #[test]
     fn test_is_protected_plugin_path() {
-        let win_path = Path::new(r"C:\tools\toolbox-plugins\plugins\calc-jornadas");
+        let win_path = Path::new(r"C:\tools\toolbox-plugins\plugins\markdown-viewer");
         assert!(is_protected_plugin_path(win_path));
 
         let unix_path = Path::new("/tools/toolbox-plugins/plugins/meu-plugin");
         assert!(is_protected_plugin_path(unix_path));
 
-        let appdata_path = Path::new(r"C:\Users\user\AppData\Roaming\senior.toolbox\plugins\calc-jornadas");
+        let appdata_path = Path::new(r"C:\Users\user\AppData\Roaming\com.toolbox.desktop\plugins\markdown-viewer");
         assert!(!is_protected_plugin_path(appdata_path));
     }
 }

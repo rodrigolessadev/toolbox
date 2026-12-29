@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { RefreshCw } from "lucide-react";
-import { api, RuntimeInfo, BackupStatus } from "../lib/api";
+import { api, AppPolicy, RuntimeInfo, BackupStatus } from "../lib/api";
 import { Theme } from "../hooks/useTheme";
 
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
   enableSystemCommands?: boolean;
   onToggleEnableSystemCommands?: (enabled: boolean) => void;
   onSystemCommandsRefreshed?: () => Promise<void> | void;
+  policy?: AppPolicy | null;
+  onClearHistory?: () => Promise<void> | void;
 }
 
 export function SettingsModal({
@@ -42,6 +44,8 @@ export function SettingsModal({
   enableSystemCommands,
   onToggleEnableSystemCommands,
   onSystemCommandsRefreshed,
+  policy,
+  onClearHistory,
 }: Props) {
   const [theme, setTheme] = useState<Theme>(propTheme || "dark");
 
@@ -62,6 +66,11 @@ export function SettingsModal({
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [lastCheckedText, setLastCheckedText] = useState<string | null>(null);
   const [reindexingSystemCommands, setReindexingSystemCommands] = useState(false);
+  const [clearingPrivacyData, setClearingPrivacyData] = useState(false);
+
+  const allowAutoUpdate = policy?.allow_auto_update ?? true;
+  const allowFeedback = policy?.allow_feedback ?? true;
+  const allowMarketplace = policy?.allow_marketplace ?? true;
 
   useEffect(() => {
     if (!open) return;
@@ -105,6 +114,10 @@ export function SettingsModal({
   if (!open) return null;
 
   const handleCheckUpdate = async () => {
+    if (!allowAutoUpdate) {
+      onInfo?.("Verificação de atualizações desabilitada por política corporativa.");
+      return;
+    }
     setCheckingUpdate(true);
     try {
       const res = await api.checkUpdate();
@@ -245,6 +258,24 @@ export function SettingsModal({
     }
   };
 
+  const handleClearPrivacyData = async () => {
+    if (!confirm("Deseja limpar o histórico de execução e o cache local do catálogo? Seus comandos cadastrados serão preservados.")) {
+      return;
+    }
+    setClearingPrivacyData(true);
+    try {
+      await Promise.all([
+        onClearHistory ? Promise.resolve(onClearHistory()) : api.clearHistory(),
+        api.clearLocalCache().catch(() => 0),
+      ]);
+      onInfo?.("Histórico e cache local limpos com sucesso. Seus comandos cadastrados foram preservados.");
+    } catch (err) {
+      onError?.(`Falha ao limpar dados locais: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setClearingPrivacyData(false);
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -259,7 +290,25 @@ export function SettingsModal({
           {/* Atualizações */}
           <section className="settings__section">
             <h3 className="settings__title">Atualizações do Sistema</h3>
-            {updateVersion ? (
+            {!allowAutoUpdate ? (
+              <div className="settings__row">
+                <div className="settings__row-info">
+                  <strong>Toolbox v{appVersion || "1.0.0"}</strong>
+                  <span className="settings__path">
+                    Gerenciado por política corporativa
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="settings__btn-verify"
+                  disabled
+                  title="Gerenciado por política corporativa"
+                >
+                  <RefreshCw size={13} />
+                  <span>Desabilitado</span>
+                </button>
+              </div>
+            ) : updateVersion ? (
               <div className="settings__update-row">
                 <div className="settings__row-info">
                   <strong>Nova versão disponível: v{updateVersion}</strong>
@@ -508,24 +557,63 @@ export function SettingsModal({
             <small className="modal__hint">O backup automático grava uma cópia espelho sempre que comandos são salvos ou antes de atualizações.</small>
           </section>
 
+          {/* Privacidade & Dados */}
+          <section className="settings__section">
+            <h3 className="settings__title">Privacidade &amp; Dados</h3>
+            <div className="settings__row">
+              <div className="settings__row-info">
+                <strong>Armazenamento 100% local</strong>
+                <span className="settings__desc" style={{ fontSize: "11px", color: "var(--md-sys-color-on-surface-variant, #888)" }}>
+                  Banco local: <code>{dataDir ? `${dataDir.replace(/[\\/]$/, "")}/toolbox.db` : "toolbox.db"}</code>
+                </span>
+                <span className="settings__desc" style={{ fontSize: "11px", color: "var(--md-sys-color-on-surface-variant, #888)" }}>
+                  Logs: <code>{logsDir || "logs/"}</code> (rotação diária, retenção automática de 7 dias)
+                </span>
+                <span className="settings__desc" style={{ fontSize: "11px", color: "var(--md-sys-color-on-surface-variant, #888)" }}>
+                  Plugins: <code>{pluginsDir || "plugins/"}</code>{!allowMarketplace ? " • Gerenciado por política corporativa" : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="settings__btn-action"
+                onClick={handleClearPrivacyData}
+                disabled={clearingPrivacyData}
+                title="Limpa o histórico de execução e o cache do catálogo preservando comandos cadastrados"
+              >
+                {clearingPrivacyData ? "Limpando..." : "Limpar histórico e cache local"}
+              </button>
+            </div>
+            <small className="modal__hint">
+              Sem telemetria nem crash reporting automático. Comandos cadastrados e credenciais salvas não são apagados por esta ação.
+            </small>
+          </section>
+
           {/* Feedback */}
           <section className="settings__section">
             <h3 className="settings__title">Feedback & Sugestões</h3>
             <div className="settings__row">
               <div className="settings__row-info">
-                <strong>Tem alguma sugestão ou encontrou um problema?</strong>
+                <strong>
+                  {allowFeedback
+                    ? "Tem alguma sugestão ou encontrou um problema?"
+                    : "Feedback desabilitado"}
+                </strong>
                 <span className="settings__desc" style={{ fontSize: "11px", color: "var(--md-sys-color-on-surface-variant, #888)" }}>
-                  Envie sua mensagem diretamente para a equipe de desenvolvimento.
+                  {allowFeedback
+                    ? "Envie sua mensagem diretamente para a equipe de desenvolvimento."
+                    : "Gerenciado por política corporativa"}
                 </span>
               </div>
               <button
                 type="button"
                 className="settings__btn-action settings__btn-action--primary"
+                disabled={!allowFeedback}
                 onClick={() => {
+                  if (!allowFeedback) return;
                   onClose();
                   onOpenFeedback?.();
                 }}
-                title="Abrir formulário de feedback"
+                title={allowFeedback ? "Abrir formulário de feedback" : "Gerenciado por política corporativa"}
               >
                 Enviar Feedback
               </button>
