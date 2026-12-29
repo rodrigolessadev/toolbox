@@ -1,3 +1,15 @@
+## v1.39.0 - 2026-12-29
+
+## Toolbox v1.39.0
+
+### Segurança & Governança
+- **Validação SHA-256 ponta a ponta no Marketplace:** o app agora encaminha e valida o hash `sha256` declarado no `catalog.json` antes de extrair qualquer pacote de plugin (com opção corporativa `require_plugin_sha256`).
+- **Política corporativa opcional (`policy.json` / env vars):** permite controlar `allow_marketplace`, `allowed_plugins`, `allow_auto_update`, `allow_feedback` e `require_plugin_sha256` sem recompilar o aplicativo. Quando restrito, a interface exibe *"Gerenciado por política corporativa"*.
+- **Limpeza de fallback legado:** removida a lista hardcoded antiga de plugins descontinuados em `marketplace.rs`.
+
+### Privacidade
+- **Nova seção Configurações → Privacidade & Dados:** exibe caminhos locais (`toolbox.db`, `logs/`, `plugins/`), resumo de retenção (logs: 7 dias) e botão **Limpar histórico e cache local** com confirmação explícita (preservando comandos cadastrados).
+
 ## v1.38.0 - 2026-12-29
 
 ## Toolbox v1.38.0
