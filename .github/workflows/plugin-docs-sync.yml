@@ -24,6 +24,17 @@ on:
         default: "minor"
         type: choice
         options: [new, minor, major]
+      sync_mode:
+        description: "Modo de sincronização (release preserva corpo manual; readme_source espelha README.md)"
+        required: false
+        default: "release"
+        type: choice
+        options: [release, readme_source]
+      readme_markdown:
+        description: "Conteúdo de plugins/<id>/README.md (usado quando sync_mode=readme_source)"
+        required: false
+        default: ""
+        type: string
       release_url:
         description: "URL da release no toolbox-plugins (opcional)"
         required: false
@@ -82,6 +93,8 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
           INPUT_BUMP_TYPE: ${{ inputs.bump_type }}
+          INPUT_SYNC_MODE: ${{ inputs.sync_mode }}
+          INPUT_README_MARKDOWN: ${{ inputs.readme_markdown }}
           INPUT_RELEASE_URL: ${{ inputs.release_url }}
           INPUT_DOWNLOAD_URL: ${{ inputs.download_url }}
           INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
@@ -105,6 +118,8 @@ jobs:
                   "version": os.environ.get("INPUT_VERSION", ""),
                   "previous_version": os.environ.get("INPUT_PREVIOUS_VERSION", ""),
                   "bump_type": os.environ.get("INPUT_BUMP_TYPE", "minor"),
+                  "sync_mode": os.environ.get("INPUT_SYNC_MODE", "release"),
+                  "readme_markdown": os.environ.get("INPUT_README_MARKDOWN", ""),
                   "release_url": os.environ.get("INPUT_RELEASE_URL", ""),
                   "download_url": os.environ.get("INPUT_DOWNLOAD_URL", ""),
                   "release_notes": os.environ.get("INPUT_RELEASE_NOTES", ""),
@@ -143,8 +158,14 @@ jobs:
               gh_out.write(f"plugin_id={result['plugin_id']}\n")
               gh_out.write(f"version={result['version']}\n")
               gh_out.write(f"action={result['action']}\n")
+              gh_out.write(f"sync_mode={result.get('sync_mode', 'release')}\n")
               gh_out.write(f"has_changes={'true' if result['has_changes'] else 'false'}\n")
-              gh_out.write(f"branch=docs/plugin-{result['plugin_id']}-v{result['version']}\n")
+              branch = (
+                  f"docs/plugin-{result['plugin_id']}-readme"
+                  if result.get("sync_mode") == "readme_source"
+                  else f"docs/plugin-{result['plugin_id']}-v{result['version']}"
+              )
+              gh_out.write(f"branch={branch}\n")
           PY
 
       - name: Skip when no changes or dry-run
@@ -206,14 +227,24 @@ jobs:
           download_url = res.get("download_url") or ""
           plugin_id = res["plugin_id"]
           version = res["version"]
-          action_label = "Página criada" if res["action"] == "created" else "Frontmatter e seção de novidades atualizados"
+          sync_mode = res.get("sync_mode") or "release"
+          action_label = (
+              "Corpo espelhado a partir do README.md e frontmatter atualizado"
+              if sync_mode == "readme_source" and res["action"] == "updated"
+              else ("Página criada" if res["action"] == "created" else "Frontmatter e seção de novidades atualizados")
+          )
 
           lines = [
               f"## Atualização Automática de Documentação — `{plugin_id}` v{version}",
               "",
               f"- **Ação:** {action_label}",
+              f"- **Modo de sincronização:** `{sync_mode}`",
               f"- **Bump:** `{prev}` → `{version}` (`{bump}`)",
           ]
+          if sync_mode == "readme_source":
+              lines.append(
+                  f"- **Fonte canônica:** `rodrigolessadev/toolbox-plugins/plugins/{plugin_id}/README.md`"
+              )
           if release_url:
               lines.append(f"- **Release:** [{plugin_id}-{version}]({release_url})")
           if download_url:

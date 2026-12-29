@@ -35,9 +35,29 @@ SYNC_BLOCK_RE = re.compile(
     rf"\n?{re.escape(SYNC_START)}.*?{re.escape(SYNC_END)}\n?",
     re.DOTALL,
 )
+VALID_SYNC_MODES = {"release", "readme_source"}
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PLUGINS_DIR = REPO_ROOT / "site" / "src" / "content" / "plugins"
+
+
+def normalize_sync_mode(raw_mode: Any) -> str:
+    clean = str(raw_mode or "").strip().lower()
+    return clean if clean in VALID_SYNC_MODES else "release"
+
+
+def _strip_leading_h1(markdown: str) -> str:
+    """Remove apenas um '# Título' inicial redundante (o header card de [id].astro já exibe o H1)."""
+    lines = markdown.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    idx = 0
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+    if idx < len(lines) and re.match(r"^#\s+\S", lines[idx]):
+        idx += 1
+        while idx < len(lines) and not lines[idx].strip():
+            idx += 1
+        return "\n".join(lines[idx:]).strip()
+    return "\n".join(lines).strip()
 
 
 def validate_plugin_id(plugin_id: str) -> str:
@@ -273,12 +293,14 @@ def _build_new_document(
 
     if raw_readme:
         _, stripped_readme = split_frontmatter(raw_readme)
-        readme_body = stripped_readme.strip()
-        if not readme_body.startswith("#"):
+        readme_body = _strip_leading_h1(stripped_readme) if normalize_sync_mode(payload.get("sync_mode")) == "readme_source" else stripped_readme.strip()
+        if normalize_sync_mode(payload.get("sync_mode")) == "readme_source":
+            body_core = readme_body
+        elif not readme_body.startswith("#"):
             body_core = f"# {name}\n\n{readme_body}"
         else:
             body_core = readme_body
-        if f"`{command}`" not in body_core and "## 🚀 Como Abrir" not in body_core:
+        if normalize_sync_mode(payload.get("sync_mode")) != "readme_source" and f"`{command}`" not in body_core and "## 🚀 Como Abrir" not in body_core:
             body_core = (
                 f"{body_core}\n\n---\n\n"
                 f"## 🚀 Como Abrir o Plugin\n\n"
@@ -294,7 +316,10 @@ def _build_new_document(
             f"2. Digite `{command}` e pressione `Enter`."
         )
 
-    final_body = apply_sync_block(body_core, version, release_notes)
+    if normalize_sync_mode(payload.get("sync_mode")) == "readme_source" and not release_notes.strip():
+        final_body = f"\n{body_core.strip()}\n" if body_core.strip() else "\n"
+    else:
+        final_body = apply_sync_block(body_core, version, release_notes)
     return f"---\n{fm_text}\n---\n{final_body}"
 
 
@@ -308,9 +333,11 @@ def process_payload(
 
     plugin_id = validate_plugin_id(payload.get("plugin_id", ""))
     version = validate_version(payload.get("version", ""))
+    sync_mode = normalize_sync_mode(payload.get("sync_mode"))
     target = resolve_plugin_file(plugins_dir, plugin_id)
     updates = _extract_updates(payload, plugin_id, version)
     release_notes = str(payload.get("release_notes") or "")
+    raw_readme = str(payload.get("readme_markdown") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
 
     previous_content = ""
     if target.exists():
@@ -321,7 +348,15 @@ def process_payload(
             new_content = _build_new_document(payload, plugin_id, version, updates)
         else:
             new_fm = _update_existing_frontmatter(fm_lines, updates, plugin_id)
-            new_body = apply_sync_block(body, version, release_notes)
+            if sync_mode == "readme_source" and raw_readme:
+                _, stripped_readme = split_frontmatter(raw_readme)
+                mirrored = _strip_leading_h1(stripped_readme)
+                if release_notes.strip():
+                    new_body = apply_sync_block(mirrored, version, release_notes)
+                else:
+                    new_body = f"\n{mirrored}\n"
+            else:
+                new_body = apply_sync_block(body, version, release_notes)
             new_content = f"---\n" + "\n".join(new_fm) + f"\n---\n{new_body}"
     else:
         action = "created"
@@ -336,6 +371,7 @@ def process_payload(
         "action": action,
         "plugin_id": plugin_id,
         "version": version,
+        "sync_mode": sync_mode,
         "previous_version": str(payload.get("previous_version") or "").strip(),
         "bump_type": str(payload.get("bump_type") or "").strip(),
         "release_url": _sanitize_url(payload.get("release_url")) or "",
