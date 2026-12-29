@@ -82,7 +82,7 @@ export function MarketplaceModal({
     const isUpdate = entry.status === "update_available";
     setBusy((b) => ({ ...b, [entry.id]: true }));
     try {
-      await api.installPlugin(entry.id, entry.download_url);
+      await api.installPlugin(entry.id, entry.download_url, entry.sha256);
       setEntries((prev) =>
         prev.map((e) =>
           e.id === entry.id
@@ -118,7 +118,7 @@ export function MarketplaceModal({
     for (const entry of updateEntries) {
       setBusy((b) => ({ ...b, [entry.id]: true }));
       try {
-        await api.installPlugin(entry.id, entry.download_url);
+        await api.installPlugin(entry.id, entry.download_url, entry.sha256);
         setEntries((prev) =>
           prev.map((e) =>
             e.id === entry.id

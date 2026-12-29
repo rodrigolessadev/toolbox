@@ -96,6 +96,16 @@ export interface CatalogPlugin {
   command: string;
   download_url: string;
   min_toolbox_version: string;
+  sha256?: string | null;
+}
+
+export interface AppPolicy {
+  allow_marketplace: boolean;
+  allowed_plugins: string[];
+  allow_auto_update: boolean;
+  allow_feedback: boolean;
+  require_plugin_sha256: boolean;
+  source: string;
 }
 
 export interface MarketplaceEntry extends CatalogPlugin {
@@ -240,10 +250,16 @@ export const api = {
     invoke<string>("import_custom_icon", { sourcePath }),
   getIconsDir: () => invoke<string>("get_icons_dir"),
 
-  // ── Marketplace ──
+  // ── Marketplace & Política Corporativa ──
+  getPolicy: () => invoke<AppPolicy>("get_policy"),
+  clearLocalCache: () => invoke<number>("clear_local_cache"),
   fetchCatalog: () => invoke<MarketplaceEntry[]>("fetch_catalog"),
-  installPlugin: (pluginId: string, downloadUrl: string) =>
-    invoke<string>("install_plugin", { pluginId, downloadUrl }),
+  installPlugin: (pluginId: string, downloadUrl: string, expectedSha256?: string | null) =>
+    invoke<string>("install_plugin", {
+      pluginId,
+      downloadUrl,
+      expectedSha256: expectedSha256 ?? null,
+    }),
   removePlugin: (pluginId: string) =>
     invoke<string>("remove_plugin", { pluginId }),
   listInstalledPlugins: () => invoke<InstalledPlugin[]>("list_installed_plugins"),

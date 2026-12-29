@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sun, Moon, Plus, ShoppingBag, Settings, History, X, MessageSquarePlus } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
-import { api, CommandEntry } from "./lib/api";
+import { api, AppPolicy, CommandEntry } from "./lib/api";
 import { useCommands } from "./hooks/useCommands";
 import { useHistory } from "./hooks/useHistory";
 import { useTheme } from "./hooks/useTheme";
@@ -81,6 +81,7 @@ export default function App() {
   const [showSettings, setShowSettings]         = useState(false);
   const [showMarketplace, setShowMarketplace]   = useState(false);
   const [showFeedback, setShowFeedback]         = useState(false);
+  const [policy, setPolicy]                     = useState<AppPolicy | null>(null);
   const [query, setQuery]               = useState("");
   const [activeIndex, setActiveIndex]   = useState(0);
   const [tab, setTab]                   = useState<Tab>("all");
@@ -157,7 +158,20 @@ export default function App() {
     setBackupPrompt(null);
   };
 
+  useEffect(() => {
+    api.getPolicy()
+      .then((p) => { if (p) setPolicy(p); })
+      .catch(() => { /* fallback permissivo padrão */ });
+  }, []);
+
+  const allowMarketplace = policy?.allow_marketplace ?? true;
+  const allowFeedback = policy?.allow_feedback ?? true;
+
   const checkPluginUpdates = useCallback(async () => {
+    if (!allowMarketplace) {
+      setPluginUpdatesCount(0);
+      return;
+    }
     try {
       const catalog = await api.fetchCatalog();
       const updates = catalog.filter((p) => p.status === "update_available").length;
@@ -165,7 +179,7 @@ export default function App() {
     } catch {
       // Silencioso em caso de erro de rede
     }
-  }, []);
+  }, [allowMarketplace]);
 
   useEffect(() => {
     checkPluginUpdates();
@@ -532,28 +546,30 @@ export default function App() {
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            className={`app__icon-btn${pluginUpdatesCount > 0 ? " app__icon-btn--has-update" : ""}`}
-            onClick={() => setShowMarketplace(true)}
-            title={
-              pluginUpdatesCount > 0
-                ? `${pluginUpdatesCount} plugin${pluginUpdatesCount > 1 ? "s" : ""} com atualização disponível`
-                : "Marketplace de plugins"
-            }
-            aria-label={
-              pluginUpdatesCount > 0
-                ? `${pluginUpdatesCount} plugins com atualização disponível`
-                : "Marketplace"
-            }
-          >
-            <ShoppingBag size={15} strokeWidth={2} aria-hidden="true" />
-            {pluginUpdatesCount > 0 && (
-              <span className="app__icon-btn-badge" aria-hidden="true">
-                {pluginUpdatesCount}
-              </span>
-            )}
-          </button>
+          {allowMarketplace && (
+            <button
+              type="button"
+              className={`app__icon-btn${pluginUpdatesCount > 0 ? " app__icon-btn--has-update" : ""}`}
+              onClick={() => setShowMarketplace(true)}
+              title={
+                pluginUpdatesCount > 0
+                  ? `${pluginUpdatesCount} plugin${pluginUpdatesCount > 1 ? "s" : ""} com atualização disponível`
+                  : "Marketplace de plugins"
+              }
+              aria-label={
+                pluginUpdatesCount > 0
+                  ? `${pluginUpdatesCount} plugins com atualização disponível`
+                  : "Marketplace"
+              }
+            >
+              <ShoppingBag size={15} strokeWidth={2} aria-hidden="true" />
+              {pluginUpdatesCount > 0 && (
+                <span className="app__icon-btn-badge" aria-hidden="true">
+                  {pluginUpdatesCount}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -576,15 +592,17 @@ export default function App() {
             )}
           </button>
 
-          <button
-            type="button"
-            className="app__icon-btn"
-            onClick={() => setShowFeedback(true)}
-            title="Enviar feedback"
-            aria-label="Enviar feedback"
-          >
-            <MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />
-          </button>
+          {allowFeedback && (
+            <button
+              type="button"
+              className="app__icon-btn"
+              onClick={() => setShowFeedback(true)}
+              title="Enviar feedback"
+              aria-label="Enviar feedback"
+            >
+              <MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -820,7 +838,9 @@ export default function App() {
         updating={updating}
         theme={theme}
         onThemeChange={setTheme}
-        onOpenFeedback={() => setShowFeedback(true)}
+        onOpenFeedback={() => { if (allowFeedback) setShowFeedback(true); }}
+        policy={policy}
+        onClearHistory={clearHistory}
         enableSystemCommands={enableSystemCommands}
         onToggleEnableSystemCommands={handleToggleEnableSystemCommands}
         onSystemCommandsRefreshed={async () => {
@@ -836,14 +856,14 @@ export default function App() {
       />
 
       <FeedbackModal
-        open={showFeedback}
+        open={showFeedback && allowFeedback}
         onClose={() => setShowFeedback(false)}
         onSuccess={(m) => push(m, "success")}
         onError={(m) => push(m, "error")}
       />
  
       <MarketplaceModal
-        open={showMarketplace}
+        open={showMarketplace && allowMarketplace}
         onClose={() => {
           setShowMarketplace(false);
           checkPluginUpdates();
