@@ -145,6 +145,64 @@ jobs:
           prerelease: false
           uploadUpdaterJson: true
 
+      # Assinatura Authenticode Windows gratuita (SignPath Foundation) — opcional/condicional.
+      # Só executa quando os 4 secrets estiverem configurados; não quebra builds antes da aprovação.
+      - name: Check SignPath configuration
+        id: signpath_check
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORG_ID: ${{ secrets.SIGNPATH_ORG_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          if ($env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORG_ID -and $env:SIGNPATH_PROJECT_SLUG -and $env:SIGNPATH_SIGNING_POLICY_SLUG) {
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "SignPath configurado: etapa de assinatura Authenticode ativada."
+          } else {
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "::notice::Secrets do SignPath Foundation não configurados; mantendo instaladores Windows sem assinatura Authenticode (apenas minisign no latest.json)."
+          }
+
+      - name: Upload unsigned Windows installers for SignPath
+        id: upload_unsigned
+        if: matrix.platform == 'windows-latest' && steps.signpath_check.outputs.enabled == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installers-unsigned
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Submit SignPath signing request
+        if: matrix.platform == 'windows-latest' && steps.signpath_check.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload_unsigned.outputs.artifact-id }}
+          output-artifact-directory: signed-windows
+
+      - name: Upload signed Windows installers to Release
+        if: matrix.platform == 'windows-latest' && steps.signpath_check.outputs.enabled == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $signedFiles = Get-ChildItem -Path "signed-windows" -Recurse -File | Where-Object { $_.Extension -in ".exe", ".msi" }
+          if (-not $signedFiles) {
+            throw "Nenhum instalador assinado (.exe/.msi) retornado pelo SignPath."
+          }
+          $paths = $signedFiles | ForEach-Object { $_.FullName }
+          gh release upload $env:TAG_NAME $paths --repo $env:GITHUB_REPOSITORY --clobber
+          Write-Host "Instaladores Windows assinados enviados para a release $env:TAG_NAME."
+
   normalize-latest-json:
     name: Normalize latest.json URLs
     needs: release
@@ -187,9 +245,111 @@ jobs:
             echo "✅ latest.json já usa exclusivamente browser_download_url."
           fi
 
+  publish-integrity-artifacts:
+    name: Publish SHA256SUMS.txt & SBOM
+    needs: [release, normalize-latest-json]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Generate CycloneDX SBOM (npm, Cargo & embedded Python)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Enrich SBOM with embedded Python runtime metadata
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const sbomPath = "sbom.cdx.json";
+            const sbom = JSON.parse(fs.readFileSync(sbomPath, "utf8"));
+            const setupSrc = fs.readFileSync("scripts/setup-embedded-python.js", "utf8");
+            const verMatch = setupSrc.match(/const PYTHON_VERSION = '\''([^'\'']+)'\''/);
+            const shaMatch = setupSrc.match(/const PYTHON_EMBED_SHA256 = '\''([0-9a-f]{64})'\''/i);
+            const pkgsMatch = setupSrc.match(/const PACKAGES = \[([^\]]+)\]/);
+            sbom.components = Array.isArray(sbom.components) ? sbom.components : [];
+            if (verMatch) {
+              const pyComp = {
+                type: "application",
+                name: "python-embedded-windows",
+                version: verMatch[1],
+                properties: [{ name: "toolbox:source", value: "scripts/setup-embedded-python.js" }],
+              };
+              if (shaMatch) {
+                pyComp.hashes = [{ alg: "SHA-256", content: shaMatch[1].toLowerCase() }];
+              }
+              sbom.components.push(pyComp);
+            }
+            if (pkgsMatch) {
+              const rawItems = pkgsMatch[1].match(/'\''([^'\'']+)'\''/g) || [];
+              for (const raw of rawItems) {
+                const spec = raw.replace(/'\''/g, "").trim();
+                const m = spec.match(/^([A-Za-z0-9._-]+)(.*)$/);
+                if (m) {
+                  sbom.components.push({
+                    type: "library",
+                    name: m[1],
+                    version: (m[2] || "").trim() || "unspecified",
+                    properties: [{ name: "toolbox:runtime", value: "python-embedded-windows" }],
+                  });
+                }
+              }
+            }
+            fs.writeFileSync(sbomPath, JSON.stringify(sbom, null, 2) + "\n", "utf8");
+          '
+
+      - name: Generate and upload SHA256SUMS.txt & sbom.cdx.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          mkdir -p "$WORK_DIR/assets"
+          gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --dir "$WORK_DIR/assets" \
+            --pattern '*' --clobber
+          rm -f "$WORK_DIR/assets/SHA256SUMS.txt" "$WORK_DIR/assets/sbom.cdx.json"
+
+          (
+            cd "$WORK_DIR/assets"
+            LC_ALL=C ls -1 | LC_ALL=C sort | while IFS= read -r file; do
+              if [ -f "$file" ]; then
+                sha256sum "$file"
+              fi
+            done
+          ) > "$WORK_DIR/SHA256SUMS.txt"
+
+          gh release upload "$TAG_NAME" "$WORK_DIR/SHA256SUMS.txt" sbom.cdx.json \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+          {
+            echo "### Artefatos de Integridade — Toolbox \`$TAG_NAME\`"
+            echo ""
+            echo "| Arquivo | SHA-256 |"
+            echo "|---|---|"
+            while read -r hash name; do
+              echo "| \`$name\` | \`$hash\` |"
+            done < "$WORK_DIR/SHA256SUMS.txt"
+            echo ""
+            echo "- SBOM CycloneDX publicado: \`sbom.cdx.json\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   verify-release-parity:
     name: Verify Multi-Platform Parity
-    needs: [release, normalize-latest-json]
+    needs: [release, normalize-latest-json, publish-integrity-artifacts]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -201,11 +361,15 @@ jobs:
         with:
           node-version-file: ".nvmrc"
 
-      - name: Check Windows, Linux & Updater Parity
+      - name: Check Windows, Linux, Updater, SHA256SUMS & SBOM Parity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
           echo "Verificando paridade de artefatos para a tag $TAG_NAME..."
           ASSETS=$(gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           echo "Artefatos encontrados na release:"
@@ -215,6 +379,8 @@ jobs:
           HAS_LINUX_DEB=$(echo "$ASSETS" | grep -iE '\.deb$' || true)
           HAS_LINUX_APPIMAGE=$(echo "$ASSETS" | grep -iE '\.appimage$' || true)
           HAS_UPDATER_JSON=$(echo "$ASSETS" | grep -Fx 'latest.json' || true)
+          HAS_SHA256SUMS=$(echo "$ASSETS" | grep -Fx 'SHA256SUMS.txt' || true)
+          HAS_SBOM=$(echo "$ASSETS" | grep -Fx 'sbom.cdx.json' || true)
 
           MISSING=0
           if [ -z "$HAS_WIN_EXE" ]; then
@@ -236,16 +402,46 @@ jobs:
             MISSING=1
           else
             echo "✅ Manifesto latest.json detectado. Validando JSON e URLs..."
-            gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" -p 'latest.json' -O /tmp/latest.json
+            gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" -p 'latest.json' -O "$WORK_DIR/latest.json"
             node scripts/normalize-latest-json.js \
-              --manifest /tmp/latest.json \
+              --manifest "$WORK_DIR/latest.json" \
               --repo "$GITHUB_REPOSITORY" \
               --check-only
           fi
 
+          if [ -z "$HAS_SHA256SUMS" ]; then
+            echo "❌ ERRO DE PARIDADE: SHA256SUMS.txt não encontrado na release!"
+            MISSING=1
+          else
+            echo "✅ SHA256SUMS.txt detectado. Validando hashes dos artefatos..."
+            mkdir -p "$WORK_DIR/assets"
+            gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --dir "$WORK_DIR/assets" --pattern '*' --clobber
+            (
+              cd "$WORK_DIR/assets"
+              sha256sum -c SHA256SUMS.txt
+            )
+          fi
+
+          if [ -z "$HAS_SBOM" ]; then
+            echo "❌ ERRO DE PARIDADE: sbom.cdx.json não encontrado na release!"
+            MISSING=1
+          else
+            echo "✅ sbom.cdx.json detectado. Validando formato CycloneDX..."
+            gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" -p 'sbom.cdx.json' -O "$WORK_DIR/sbom.cdx.json"
+            node -e '
+              const fs = require("node:fs");
+              const sbom = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              if (sbom.bomFormat !== "CycloneDX") {
+                console.error("bomFormat inválido:", sbom.bomFormat);
+                process.exit(1);
+              }
+              console.log("SBOM CycloneDX válido:", sbom.specVersion, "componentes:", (sbom.components || []).length);
+            ' "$WORK_DIR/sbom.cdx.json"
+          fi
+
           if [ "$MISSING" -ne 0 ]; then
-            echo "::error::Release parcial detectada! Paridade estrita entre Windows, Linux e updater é mandatória."
+            echo "::error::Release parcial detectada! Paridade estrita entre Windows, Linux, updater, SHA256SUMS e SBOM é mandatória."
             exit 1
           fi
 
-          echo "🎉 Paridade Windows, Linux e latest.json confirmada na release $TAG_NAME!"
+          echo "🎉 Paridade Windows, Linux, latest.json, SHA256SUMS.txt e sbom.cdx.json confirmada na release $TAG_NAME!"
