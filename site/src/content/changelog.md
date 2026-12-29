@@ -1,3 +1,14 @@
+## v1.38.0 - 2026-12-29
+
+## Toolbox v1.38.0
+
+### Novidades
+- **Automação de documentação de plugins (`plugin-docs-sync`):**
+  - Novo workflow `.github/workflows/plugin-docs-sync.yml` acionado por `repository_dispatch` (`types: [plugin-docs-sync]`) e `workflow_dispatch` manual (com suporte a `dry_run`).
+  - Atualização segura de `site/src/content/plugins/<plugin_id>.md` via `scripts/update-plugin-doc.py`: preserva chaves customizadas do frontmatter (ex.: `has_standalone_windows`) e todo o corpo Markdown manual, gerenciando de forma idempotente apenas o bloco de novidades da versão.
+  - Criação automática de páginas para novos plugins a partir de `README.md` (ou fallback com manifesto e notas de release), compatível com o schema Astro (`site/src/content.config.ts`).
+  - Validação automática do build do site e abertura/atualização de PR na branch `docs/plugin-<plugin_id>-v<version>` com label `documentation`, link para a release e checklist editorial.
+
 ## v1.37.1 - 2026-12-23
 
 ## Toolbox v1.37.1
