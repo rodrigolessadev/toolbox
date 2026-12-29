@@ -2,14 +2,14 @@
 id: "logon-aws"
 name: "Logon AWS & Port Forwarding"
 description: "Logon AWS SSO no navegador padrão, túneis SSM One-Click e credenciais temporárias IAM RDS com opção integrada ao Toolbox ou instalador Windows standalone."
-version: "1.7.0"
+version: "1.7.2"
 author: "Rodrigo Lessa"
 language: "python"
 command: "logon-aws"
 icon: "cloud-cog"
 tags: ["aws", "ssm", "sso", "rds", "iam", "tunnel", "port-forwarding", "database", "standalone"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/logon-aws-1.7.0/logon-aws.zip"
-updated_at: "2026-12-17"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/logon-aws-1.7.2/logon-aws.zip"
+updated_at: "2026-12-23"
 has_standalone_windows: true
 ---
 

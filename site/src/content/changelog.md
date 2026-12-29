@@ -47,8 +47,6 @@
 
 ## v1.36.0 - 2026-12-04
 
-## [4.25.1] - 2026-12-04
-
 ### 🐛 Correções
 - **Suporte a caminhos UNC do WSL no Windows (#124):** Corrigida a falha `ENOENT` em `C:\Windows\package.json` ao executar comandos `npm`/`npx` sobre diretórios do WSL (`\\wsl.localhost\...`), encapsulando automaticamente a execução via `pushd`/`popd` com diretório de trabalho seguro.
 
@@ -139,20 +137,6 @@ Esta versão traz melhorias substanciais na experiência de atualização autom�
 - **[PR #145](https://github.com/rodrigolessadev/toolbox/pull/145):** `feat(updater): implementar auto-update in-place para appimage no linux em espaco de usuario` (Closes [#142](https://github.com/rodrigolessadev/toolbox/issues/142))
 - **[PR #146](https://github.com/rodrigolessadev/toolbox/pull/146):** `fix(updater): validar cabecalho debian ar e redirecionamento no download do updater` (Closes [#143](https://github.com/rodrigolessadev/toolbox/issues/143))
 - **[PR #147](https://github.com/rodrigolessadev/toolbox/pull/147):** `fix(site): corrigir url do instalador one-liner e garantir visibilidade e paridade da versao windows na home` (Closes [#144](https://github.com/rodrigolessadev/toolbox/issues/144))
-```
-
----
-
-### 📋 3. Checklist para Publicação
-
-1. **Aprovar e Mesclar os PRs na branch `main`:**
-   - [ ] [PR #145](https://github.com/rodrigolessadev/toolbox/pull/145) (Issue #142)
-   - [ ] [PR #146](https://github.com/rodrigolessadev/toolbox/pull/146) (Issue #143)
-   - [ ] [PR #147](https://github.com/rodrigolessadev/toolbox/pull/147) (Issue #144)
-2. **Atualizar a Versão nos Arquivos do Projeto (após merge na `main`):**
-   - No app `toolbox-release`, selecionar o repositório `toolbox` e aplicar o bump para **`1.35.0`** (ou executar a sincronização em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml`).
-3. **Disparar a Publicação:**
-   - Iniciar o release pelo **Toolbox Release** ou criar a tag `v1.35.0` e push para disparar o pipeline do GitHub Actions que compila e assina os binários para Windows (`.exe`, `.msi`) e Linux (`.AppImage`, `.deb`).
 
 
 ## v1.34.0 - 2026-09-10
@@ -232,7 +216,7 @@ Esta versão marca a consolidação completa da migração do Toolbox para o eco
 
 ## v1.32.4 - 2026-09-02
 
-### Toolbox v1.22.4
+### Toolbox v1.32.4
 - **docs:** Atualiza e expande o catálogo oficial do site com páginas dedicadas para os plugins `safe`, `markdown-viewer`, `novo-ticket` e `logon-aws`.
 - **docs:** Moderniza os guias de desenvolvimento de plugins com o template oficial `pywebview` e tokens Material Design 3.
 - **docs:** Atualiza a documentação de arquitetura destacando o Marketplace integrado e a persistência no SQLite Central (`%APPDATA%\com.toolbox.desktop\toolbox.db`).
@@ -544,43 +528,6 @@ Esta versão marca a consolidação completa da migração do Toolbox para o eco
 - Resiliência na compilação do instalador desktop em múltiplos ambientes com tratamento inteligente de chaves de assinatura.
 - Otimização no carregamento de ícones e fontes offline para inicialização ultra-rápida.
 - Validação automática de Quality Gates pré-release para garantia de integridade SemVer.
-
-## v1.17.0 - 2026-08-21
-
-### 🎨 Design System & Material Design 3
-- Sincronização automática de Design Tokens M3 (`tokens.json` ➔ `theme.css` / `index.ts`).
-- Suporte aprimorado para temas Claro e Escuro com paletas harmônicas e contraste acessível (WCAG AA).
-- Padronização de componentes visuais, elevações e tipografia responsiva.
-
-### 🚀 Novas Funcionalidades & Auto-Updater
-- Reativação completa do manifesto de atualização contínua (`latest.json`) no pipeline de empacotamento Tauri.
-- Compatibilidade total do notificador de novas versões para usuários em builds anteriores.
-- Integração nativa com novos plugins corporativos do catálogo (ex: *Logon AWS & Port Forwarding*).
-
-### 🐛 Correções & Estabilidade
-- Resiliência na compilação do instalador desktop em múltiplos ambientes com tratamento inteligente de chaves de assinatura.
-- Otimização no carregamento de ícones e fontes offline para inicialização ultra-rápida.
-- Validação automática de Quality Gates pré-release para garantia de integridade SemVer.
-
-
-## v1.17.00 - 2026-08-20
-
-### 🎨 Design System & Material Design 3
-- Adoção de novos componentes visuais e superfícies tonais M3.
-- Suporte aprimorado a temas Claro e Escuro com transição suave.
-
-### 📦 Design Tokens & Temas
-- Atualização e sincronização dos tokens de cores, formas e tipografia.
-- Exportação automatizada de variáveis CSS e presets de estilização.
-
-### 🚀 Novas Funcionalidades & Automações
-- Novas opções e fluxos de trabalho adicionados aos módulos do ecossistema.
-
-### 🐛 Correções & Ajustes
-- Correções de bugs, tratamento de exceções e melhorias de estabilidade.
-
-### ♿ Acessibilidade (WCAG AA)
-- Conformidade estrita de contraste de cores (mínimo 4.5:1 / 3.0:1) em todas as interfaces.
 
 
 ## v1.16.11 - 2026-08-19

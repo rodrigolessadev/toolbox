@@ -1,48 +1,79 @@
 ---
 title: "Guia de Plugins"
-description: "Crie seus próprios plugins para o Toolbox em qualquer linguagem."
+description: "Conheça os 8 plugins oficiais do Toolbox e o padrão compartilhado para criar os seus em Python + pywebview."
 ---
 
-Um **plugin** é um utilitário ou aplicação independente que o Toolbox sabe executar. Você pode criar automações para validação de dados, orquestração de logs, gestão de segredos, cálculo de prazos ou qualquer ferramenta personalizada para seu fluxo de trabalho.
-
-O melhor: **você não precisa saber Rust nem alterar o código-fonte do Toolbox**. Plugins são organizados em diretórios independentes com manifesto `plugin.json` e frontend moderno.
-
----
-
-## 📦 Plugins Oficiais Integrados
-
-O ecossistema oficial conta com uma variedade de plugins prontos para instalação no **Marketplace do Toolbox**:
-
-| Plugin | O que faz | Categoria |
-|---|---|---|
-| `markdown-viewer` | Visualizador e editor GFM com múltiplas abas dinâmicas e Hot Exit | Documentação |
-| `logon-aws` | Logon AWS SSO e túneis SSM com conexão em 1 clique | Infraestrutura |
-| `tarefas` | Gerenciador de tarefas com edição ágil, Markdown e gestão de anexos | Produtividade |
-| `stract-json` | Extrator de valores de campos específicos a partir de JSON | Análise |
-| `converter-data` | Conversão bidirecional entre data/hora e serial Excel/Lotus | Utilitário |
+Um **plugin** é um utilitário ou aplicação independente que o Toolbox executa sem necessidade de saber Rust nem recompilar o launcher principal. Plugins são organizados em diretórios isolados com manifesto `plugin.json` e interface moderna Material Design 3.
 
 ---
 
-## 🛠️ A Estrutura de um Plugin
+## 📦 Plugins Oficiais Integrados (8)
 
-Cada plugin é uma **pasta** dentro de `plugins/`. A estrutura padrão adota `pywebview` para interfaces gráficas com visual Material 3:
+Todos os plugins abaixo estão disponíveis para instalação em 1 clique no **Marketplace do Toolbox**:
+
+| Plugin | Versão | O que faz | Categoria |
+|---|---|---|---|
+| [`stract-json`](/plugins/stract-json) | `2.1.0` | Editor e visualizador JSON & Logs Kibana com CodeMirror 6, Dracula, Sumário e escapes | Análise |
+| [`markdown-viewer`](/plugins/markdown-viewer) | `1.17.0` | Visualizador e editor GFM com CodeMirror 6, temas compartilhados e Hot Exit | Documentação |
+| [`logon-aws`](/plugins/logon-aws) | `1.7.2` | Logon AWS SSO, túneis SSM One-Click e credenciais IAM RDS (standalone ou Marketplace) | Infraestrutura |
+| [`tarefas`](/plugins/tarefas) | `1.6.0` | Gerenciador de tarefas com edição ágil no chat, abas dinâmicas, Markdown e anexos | Produtividade |
+| [`converter-data`](/plugins/converter-data) | `1.2.0` | Conversão bidirecional entre data/hora, serial Excel/Lotus, Epoch Unix e ISO 8601 | Utilitário |
+| [`temp-secret`](/plugins/temp-secret) | `1.0.1` | Credenciais temporárias criptografadas (AES-256-GCM + Windows DPAPI) | Segurança |
+| [`quick-chat`](/plugins/quick-chat) | `1.0.1` | Chat de comandos rápidos (datas, gerador de CPF para testes, texto) | Utilitário |
+| [`office-viewer`](/plugins/office-viewer) | `1.0.0` | Visualizador offline somente leitura para CSV, XLS, XLSX, DOCX e DOC | Documentação |
+
+---
+
+## 🛠️ Estrutura Oficial e Utilitários Compartilhados
+
+O padrão oficial para plugins gráficos é **Python 3.12 + `pywebview`** reutilizando a base compartilhada do ecossistema (**single source of truth**):
 
 ```text
-plugins\
-└── meu-plugin\
-    ├── plugin.json         ← Manifesto com nome, versão e configurações
-    ├── main.py             ← Backend Python (inicializa a janela e métodos)
-    └── ui\                 ← Frontend HTML / CSS / JS
+plugins/
+├── shared/
+│   ├── web_utils.py        ← create_plugin_window(), ícone taskbar/AppUserModelID, clipboard
+│   ├── db_utils.py         ← get_central_logs_dir(), acesso padronizado ao SQLite Central
+│   └── ui/
+│       ├── toolbox-theme.css  ← Tokens oficiais Material Design 3 (claro/escuro)
+│       └── icons.js           ← Biblioteca SVG vetorial offline (data-icon)
+└── meu-plugin/
+    ├── plugin.json         ← Manifesto com metadados e versão
+    ├── main.py             ← Entrypoint (chama create_plugin_window() e expõe API)
+    ├── domain.py           ← Regras de negócio puras (100% testáveis)
+    └── ui/
         ├── index.html
         ├── app.js
         └── style.css
 ```
 
+### Criando a janela com `shared/web_utils.py`
+
+Use sempre `create_plugin_window()` para padronizar inicialização, ícone nativo, `AppUserModelID` no Windows e ponte `pywebview.api`:
+
+```python
+from pathlib import Path
+from shared.web_utils import BasePluginApi, create_plugin_window
+
+PLUGIN_DIR = Path(__file__).resolve().parent
+
+class MeuPluginApi(BasePluginApi):
+    def saudar(self, nome: str) -> dict:
+        return {"success": True, "mensagem": f"Olá, {nome}!"}
+
+if __name__ == "__main__":
+    create_plugin_window(
+        title="Meu Plugin",
+        entry_html=PLUGIN_DIR / "ui" / "index.html",
+        js_api=MeuPluginApi(),
+        plugin_dir=PLUGIN_DIR,
+        width=960,
+        height=680,
+    )
+```
+
 ---
 
 ## 📄 O Arquivo `plugin.json`
-
-O `plugin.json` identifica seu plugin para o launcher e para o Marketplace:
 
 ```json
 {
@@ -53,7 +84,7 @@ O `plugin.json` identifica seu plugin para o launcher e para o Marketplace:
   "entry": "main.py",
   "language": "python",
   "icon": "sparkles",
-  "min_toolbox_version": "1.22.3",
+  "min_toolbox_version": "1.37.0",
   "theme_version": "material-3"
 }
 ```
@@ -62,32 +93,14 @@ O `plugin.json` identifica seu plugin para o launcher e para o Marketplace:
 
 ## 🚀 Como Instalar e Executar
 
-1. **Pelo Marketplace do Toolbox (Recomendado):**
-   - Abra o Toolbox (`Ctrl + Space`).
-   - Acesse a aba **Marketplace**.
-   - Localize o plugin desejado e clique em **Instalar / Atualizar**. O download e a ativação são imediatos.
-2. **Desenvolvimento Local:**
-   - Coloque a pasta do seu plugin dentro de `%APPDATA%\com.toolbox.desktop\plugins\`.
-   - O Toolbox detectará automaticamente o plugin na próxima execução.
+1. **Pelo Marketplace (Recomendado):** abra o Toolbox (`Ctrl + Space`), acesse **Marketplace** e clique em **Instalar / Atualizar**.
+2. **Desenvolvimento Local:** coloque a pasta do plugin em `%APPDATA%\com.toolbox.desktop\plugins\` (Windows) ou no diretório de plugins configurado no Linux.
 
 ---
 
-## 🗄️ Onde os Arquivos e Dados Ficam Salvos
+## 💡 Boas Práticas
 
-O Toolbox padroniza seus dados no diretório corporativo:
-
-```text
-%APPDATA%\com.toolbox.desktop\
-├── toolbox.db              ← Banco de dados central SQLite (histórico, comandos, configurações)
-├── logs\                   ← Logs de execução e diagnóstico
-└── plugins\                ← Plugins instalados localmente
-```
-
----
-
-## 💡 Boas Práticas de Desenvolvimento
-
-- **Interface Visual:** Utilize **`pywebview`** com HTML/CSS responsivo e tema escuro Material 3. Evite bibliotecas descontinuadas como `tkinter`.
-- **Persistência Estruturada:** Utilize o banco de dados central `toolbox.db` para gravar dados e histórico do plugin.
-- **Não Bloqueie a Thread Principal:** Em operações demoradas (como downloads ou processamentos pesados), execute em threads separadas para manter a UI responsiva.
-- **Logs:** Registre mensagens através do módulo de logging padrão apontando para a pasta `logs/`.
+- **100% Offline:** evite CDNs externas; empacote JS/CSS/ícones localmente e reutilize `shared/ui/toolbox-theme.css` e `shared/ui/icons.js`.
+- **Persistência Central:** use `toolbox.db` (via `shared/db_utils.py`) e grave logs no diretório central (`logs/`).
+- **Temas Compartilhados:** para editores de código/texto, compartilhe temas do usuário em `editor_themes/`.
+- **Responsividade:** execute I/O e chamadas demoradas fora da thread principal da UI.

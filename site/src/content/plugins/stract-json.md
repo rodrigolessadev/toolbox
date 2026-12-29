@@ -1,20 +1,22 @@
 ---
 id: "stract-json"
 name: "Stract JSON"
-description: "Extrai valores de um campo específico a partir de um JSON colado. Útil para transformar listas de objetos em listas de valores."
-version: "1.0.1"
+description: "Editor e visualizador de JSON & Logs Kibana com CodeMirror 6, tema Dracula, múltiplas abas, Explorador, Sumário navegável, expansão de escapes e filtro por campo."
+version: "2.1.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "stract-json"
-icon: "braces"
-tags: ["dev", "json", "extração", "dados"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-1.0.1/stract-json.zip"
-updated_at: "2026-08-18"
+icon: "scan-search"
+tags: ["dev", "json", "kibana", "logs", "editor", "extração", "dados"]
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.1.0/stract-json.zip"
+updated_at: "2026-12-29"
 ---
 
-# 🧩 Stract JSON (Extrator de Campos)
+# 🧩 Stract JSON — Editor & Visualizador de JSON e Logs Kibana
 
-O **Stract JSON** extrai os valores de uma chave ou propriedade específica a partir de listas de objetos ou payloads complexos em JSON, convertendo-os em listas limpas prontas para uso em consultas SQL, filtros ou planilhas.
+O **Stract JSON** evoluiu de um extrator simples para um **Editor e Visualizador completo de JSON & Logs Kibana**, mantendo 100% de compatibilidade com a extração rápida de campos e suporte a execução 100% offline.
+
+> **Requisito mínimo:** Toolbox **`v1.37.0`** ou superior.
 
 ---
 
@@ -25,46 +27,33 @@ O **Stract JSON** extrai os valores de uma chave ou propriedade específica a pa
 
 ---
 
-## 📖 Guia Passo a Passo
+## 📖 Principais Funcionalidades
 
-### 1. Colar o Conteúdo JSON
-1. No campo superior **JSON**, cole o seu payload ou lista de objetos (ex: uma resposta de API contendo uma lista de usuários).
+### 1. Editor CodeMirror 6 Offline & Tema Dracula
+- **Realce de sintaxe JSON** com `@codemirror/lang-json`, numeração de linhas, *code folding*, destaque de colchetes/chaves e busca `Ctrl + F` traduzida para **pt-BR**.
+- **Tema padrão `Dracula`**, alinhado ao Visualizador de Markdown, com suporte a `Padrão M3`, `Customizado` e temas compartilhados em `editor_themes/`.
+- **Validação em tempo real:** banner de erro destacando linha, coluna e trecho com marcador `^` — clique no banner para pular direto ao erro.
+- **Formatação e utilidades:** botões **Formatar 2**, **4 esp.**, **Minificar** e **Extrair → Nova Aba**.
 
-### 2. Informar o Campo a Extrair
-1. No campo **Nome do Campo**, digite o nome da propriedade que deseja extrair (ex: `id`, `email` ou `codigo`).
-2. *(Opcional)* Escolha o delimitador de saída:
-   - **Quebra de linha**: Um valor por linha (ideal para listas ou blocos de notas).
-   - **Vírgula**: Valores separados por vírgula (`1, 2, 3, 4`).
-   - **SQL IN**: Valores entre aspas e separados por vírgula `('item1', 'item2', 'item3')`.
+### 2. Leitor Inteligente para Logs Kibana
+- **Badges de metadados automáticos** (`level`, `tenant`, `contextId`, `requestId`, `pod`, `@timestamp`) com cópia em 1 clique.
+- **Árvore JSON interativa e colapsável** (`Expandir` / `Recolher`), sincronizada com as cores `--cm-*` do tema ativo.
+- **Parser single-pass de escapes:** expande `\r\n`, `\n`, `\r`, `\t`, `\"`, `\\`, `\/`, `\b`, `\f`, `\uXXXX` e duplos escapes (`\\n`, `\\\\`), além de strings multilinhas já decodificadas pelo `JSON.parse()`, mantendo o valor original em **Copiar Bruto**.
+- **JSON stringificado aninhado:** detecta e renderiza automaticamente payloads JSON dentro de strings.
+- **Logs mistos & filtro por campo:** extrai múltiplos blocos JSON automaticamente e filtra qualquer campo em tempo real (inclusive dentro de JSONs aninhados).
 
-### 3. Extrair e Copiar
-1. Clique no botão **Extrair Valores**.
-2. O resultado limpo e consolidado aparecerá no painel de saída.
-3. Clique em **Copiar Resultado** para transferir para a Área de Transferência.
-
----
-
-## 💡 Exemplo Prático
-
-**Entrada (JSON):**
-```json
-[
-  { "id": 101, "nome": "Ana Silva", "ativo": true },
-  { "id": 102, "nome": "Carlos Lessa", "ativo": false },
-  { "id": 103, "nome": "Mariana Souza", "ativo": true }
-]
-```
-
-**Campo Informado:** `id` com formato **SQL IN**
-
-**Saída Gerada:**
-```sql
-(101, 102, 103)
-```
+### 3. Múltiplas Abas, Hot Exit, Explorador & Sumário (Outline)
+- **Múltiplas abas** com persistência automática (*Hot Exit*), confirmação de fechamento para abas sujas, *Drag & Drop* e menu de contexto.
+- **Explorador lateral recolhível** com filtro, toggle `.json`/todos e CRUD completo (criar arquivos/pastas aninhados, renomear, mover e excluir).
+- **Painel de Sumário (Outline)** navegável: lista chaves/subchaves de JSON válido e blocos de logs Kibana (com badges `ERROR`/`WARN`/`INFO` e indicador de JSON aninhado), filtro rápido e navegação sincronizada para o Editor (CM6) e o Leitor (auto-expansão dos nós pais + destaque visual).
 
 ---
 
-## 💡 Dicas Úteis
+## ⌨️ Atalhos Úteis
 
-> [!TIP]
-> **Campos Aninhados**: O plugin suporta acesso a objetos internos através de notação com ponto (ex: `endereco.cidade`).
+- `Ctrl + T` / `Ctrl + N`: Nova Aba
+- `Ctrl + O`: Abrir Arquivo Local
+- `Ctrl + S` / `Ctrl + Shift + S`: Salvar / Salvar Como
+- `Ctrl + W`: Fechar Aba Ativa
+- `Ctrl + F`: Buscar / Substituir (pt-BR)
+- `Ctrl + Tab` / `Ctrl + 1..9`: Navegar entre Abas
