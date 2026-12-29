@@ -2,14 +2,14 @@
 id: "stract-json"
 name: "Stract JSON"
 description: "Extrai valores de um campo específico a partir de um JSON colado. Útil para transformar listas de objetos em listas de valores."
-version: "1.0.1"
+version: "2.1.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "stract-json"
 icon: "braces"
 tags: ["dev", "json", "extração", "dados"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-1.0.1/stract-json.zip"
-updated_at: "2026-08-18"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.1.0/stract-json.zip"
+updated_at: "2026-12-29"
 ---
 
 # 🧩 Stract JSON (Extrator de Campos)
@@ -68,3 +68,9 @@ O **Stract JSON** extrai os valores de uma chave ou propriedade específica a pa
 
 > [!TIP]
 > **Campos Aninhados**: O plugin suporta acesso a objetos internos através de notação com ponto (ex: `endereco.cidade`).
+
+---
+
+<!-- docs-sync:start -->
+<!-- docs-sync: v2.1.0 -->
+<!-- docs-sync:end -->
