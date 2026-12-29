@@ -1,14 +1,14 @@
 ---
 id: "stract-json"
 name: "Stract JSON"
-description: "Editor e visualizador de JSON & Logs Kibana com CodeMirror 6, tema Dracula, múltiplas abas, Explorador, Sumário navegável, expansão de escapes e filtro por campo."
-version: "2.1.0"
+description: "Extração de estruturas JSON embutidas em logs e textos não estruturados."
+version: "2.2.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "stract-json"
 icon: "scan-search"
 tags: ["dev", "json", "kibana", "logs", "editor", "extração", "dados"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.1.0/stract-json.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.2.0/stract-json.zip"
 updated_at: "2026-12-29"
 ---
 
@@ -57,3 +57,26 @@ O **Stract JSON** evoluiu de um extrator simples para um **Editor e Visualizador
 - `Ctrl + W`: Fechar Aba Ativa
 - `Ctrl + F`: Buscar / Substituir (pt-BR)
 - `Ctrl + Tab` / `Ctrl + 1..9`: Navegar entre Abas
+
+---
+
+<!-- docs-sync:start -->
+<!-- docs-sync: v2.2.0 -->
+
+## 🆕 Novidades na v2.2.0
+
+## Stract JSON v2.2.0
+
+### Novidades
+- **Botão "Copiar Formatado" no Leitor:** copia exatamente a representação visual exibida (com escapes e JSONs stringificados aninhados expandidos e indentados em 2 espaços), respeitando o filtro por campo quando ativo.
+- **Bracket Pair Colorization (`{}`, `[]`, `()`):** 6 níveis de cores por profundidade tanto no **Editor (CodeMirror 6)** — ignorando delimitadores dentro de strings — quanto na árvore do **Leitor**, harmonizados para **Dracula**, **M3 Dark** e **M3 Light**.
+
+### Melhorias
+- **`Ctrl+A` e `Ctrl+C` isolados no Leitor:** selecionar tudo no painel Leitor seleciona apenas o JSON/texto renderizado (sem toolbar, abas, botões ou badges) e `Ctrl+C` utiliza `copyTextSafe()` com feedback visual.
+
+## What's Changed
+* feat(stract-json): Copiar Formatado, Ctrl+A/C no Leitor e bracket colors by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/363
+
+
+**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/stract-json-2.1.0...stract-json-2.2.0
+<!-- docs-sync:end -->
