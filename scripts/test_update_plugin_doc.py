@@ -182,6 +182,110 @@ Texto manual importante que nunca deve ser sobrescrito.
             with self.assertRaises(ValueError, msg=f"Deveria rejeitar version={bad_ver!r}"):
                 mod.process_payload({"plugin_id": "stract-json", "version": bad_ver}, plugins_dir=self.plugins_dir)
 
+    def test_readme_source_mirrors_body_and_preserves_custom_frontmatter(self) -> None:
+        existing = """---
+id: "logon-aws"
+name: "Logon AWS & Port Forwarding"
+description: "Descrição antiga."
+version: "1.7.0"
+author: "Rodrigo Lessa"
+language: "python"
+command: "logon-aws"
+icon: "cloud-cog"
+tags: ["aws"]
+has_standalone_windows: true
+---
+
+# Conteúdo antigo
+
+Este corpo antigo deve ser substituído no modo readme_source.
+"""
+        doc_path = self.plugins_dir / "logon-aws.md"
+        doc_path.write_text(existing, encoding="utf-8")
+
+        payload = {
+            "plugin_id": "logon-aws",
+            "version": "1.7.2",
+            "sync_mode": "readme_source",
+            "updated_at": "2026-12-29",
+            "manifest": {
+                "name": "Logon AWS & Port Forwarding",
+                "description": "Descrição atualizada do README.",
+                "icon": "cloud-cog",
+                "tags": ["aws", "ssm"],
+            },
+            "readme_markdown": (
+                "---\ntitle: Ignorar\n---\n\n"
+                "# Logon AWS & Port Forwarding\n\n"
+                "## Como usar\n\n"
+                "Abra pelo Toolbox e conecte via SSO."
+            ),
+            "release_notes": "",
+        }
+        res = mod.process_payload(payload, plugins_dir=self.plugins_dir)
+        self.assertEqual(res["action"], "updated")
+        self.assertEqual(res["sync_mode"], "readme_source")
+        self.assertTrue(res["has_changes"])
+
+        content = doc_path.read_text(encoding="utf-8")
+        self.assertIn("has_standalone_windows: true", content)
+        self.assertIn('version: "1.7.2"', content)
+        self.assertIn('tags: ["aws", "ssm"]', content)
+        self.assertNotIn("title: Ignorar", content)
+        self.assertNotIn("# Logon AWS & Port Forwarding", content)
+        self.assertNotIn("Este corpo antigo deve ser substituído", content)
+        self.assertIn("## Como usar", content)
+        self.assertIn("Abra pelo Toolbox e conecte via SSO.", content)
+        self.assertNotIn("<!-- docs-sync:start -->", content)
+
+        # Idempotência
+        res_again = mod.process_payload(payload, plugins_dir=self.plugins_dir)
+        self.assertFalse(res_again["has_changes"])
+
+        # Com release_notes, inclui bloco docs-sync
+        payload_notes = dict(payload)
+        payload_notes["release_notes"] = "- Correção no túnel SSM."
+        mod.process_payload(payload_notes, plugins_dir=self.plugins_dir)
+        content_notes = doc_path.read_text(encoding="utf-8")
+        self.assertIn("## 🆕 Novidades na v1.7.2", content_notes)
+        self.assertIn("- Correção no túnel SSM.", content_notes)
+
+    def test_readme_source_with_empty_readme_preserves_manual_body(self) -> None:
+        doc_path = self.plugins_dir / "stract-json.md"
+        doc_path.write_text(
+            '---\nid: "stract-json"\nname: "Stract JSON"\ndescription: "Desc"\nversion: "2.2.0"\n---\n\nCorpo manual preservado.\n',
+            encoding="utf-8",
+        )
+        res = mod.process_payload(
+            {
+                "plugin_id": "stract-json",
+                "version": "2.3.0",
+                "sync_mode": "readme_source",
+                "readme_markdown": "   ",
+                "release_notes": "- Preview Office.",
+            },
+            plugins_dir=self.plugins_dir,
+        )
+        self.assertTrue(res["has_changes"])
+        content = doc_path.read_text(encoding="utf-8")
+        self.assertIn("Corpo manual preservado.", content)
+        self.assertIn("## 🆕 Novidades na v2.3.0", content)
+
+    def test_workflow_plugin_docs_sync_supports_readme_source_and_sha_pinning(self) -> None:
+        import re
+
+        wf_path = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "plugin-docs-sync.yml"
+        wf_text = wf_path.read_text(encoding="utf-8")
+        self.assertIn("sync_mode:", wf_text)
+        self.assertIn("readme_source", wf_text)
+        self.assertIn("readme_markdown:", wf_text)
+        self.assertIn("docs/plugin-{result['plugin_id']}-readme", wf_text)
+        self.assertIn("permissions: {}", wf_text)
+        uses = re.findall(r"uses:\s*([^\s#]+)", wf_text)
+        self.assertTrue(uses)
+        for ref in uses:
+            self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$")
+
 
 if __name__ == "__main__":
     unittest.main()
