@@ -2,13 +2,13 @@
 id: "markdown-viewer"
 name: "Visualizador de Markdown"
 description: "Visualizador e editor de Markdown com títulos dinâmicos de abas, retenção de sessão (Hot Exit) e suporte a GFM."
-version: "1.19.0"
+version: "1.22.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "markdown-viewer"
 icon: "file-text"
 tags: ["markdown", "viewer", "editor", "docs", "session", "utilidade"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.19.0/markdown-viewer.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.22.0/markdown-viewer.zip"
 updated_at: "2026-12-30"
 ---
 
@@ -50,17 +50,13 @@ O **Visualizador de Markdown** é um visualizador e editor completo com **CodeMi
 ---
 
 <!-- docs-sync:start -->
-<!-- docs-sync: v1.19.0 -->
+<!-- docs-sync: v1.22.0 -->
 
-## 🆕 Novidades na v1.19.0
+## 🆕 Novidades na v1.22.0
 
-### Novidades
-- **markdown-viewer (`#385`):** adicionado controle de Zoom (`− | 100% | +`) no canto inferior direito da barra de status e atalho `Ctrl + Scroll` para Editor (CodeMirror 6), Preview Markdown, previews Office (`60%–200%`, passo `10%`) e imagens (`20%–400%`, passo `20%`, sincronizado com `tab.imageZoom`). Clicar no percentual reseta para `100%`; preferência persistida na sessão; controle oculto em abas PDF.
+## Visualizador de Markdown v1.22.0
 
-## What's Changed
-* feat(catalog): preencher sha256 dos 8 plugins e exigir no CI by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/388
-* feat(markdown-viewer): adicionar controle de Zoom e Ctrl+Scroll by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/389
-
-
-**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/stract-json-2.3.2...markdown-viewer-1.19.0
+### Novidades (#417)
+- **Atalho `F2` para renomear no Explorador:** pressione `F2` para renomear o arquivo ou pasta selecionado na árvore lateral (ou o arquivo da aba ativa quando ele estiver dentro da pasta aberta). Atalho também listado no modal de ajuda (`F1` / `Ctrl + /`).
+- **Drag-and-drop interno no Explorador:** arraste arquivos e pastas diretamente sobre outra pasta ou sobre a área vazia da árvore (raiz) para movê-los com feedback visual, sincronização automática das abas abertas e isolamento total do overlay global de abrir arquivos externos.
 <!-- docs-sync:end -->
