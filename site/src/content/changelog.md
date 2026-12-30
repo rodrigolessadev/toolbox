@@ -1,3 +1,14 @@
+## v1.41.0 - 2026-12-30
+
+## Toolbox v1.41.0
+
+### Novidades
+- **Pasta `Toolbox` no Menu Iniciar do Windows (NSIS `.exe` e WiX `.msi`):**
+  - Agrupa os atalhos **Toolbox**, **Pasta de Logs** (`%APPDATA%\com.toolbox.desktop\logs`) e **Pasta de Plugins** (`%APPDATA%\com.toolbox.desktop\plugins`).
+  - Garante a criação prévia de `logs\` e `plugins\` durante a instalação (evita atalhos quebrados antes da 1ª execução).
+  - No MSI, suporta controle via propriedade pública `ADDSTARTMENUFOLDER=1|0` em instalações silenciosas (`msiexec`).
+  - Desinstalação remove apenas os atalhos criados e a pasta vazia do Menu Iniciar, preservando dados do usuário (`toolbox.db`, logs e plugins).
+
 ## v1.40.0 - 2026-12-30
 
 ### Novidades
