@@ -1,3 +1,8 @@
+## v1.40.0 - 2026-12-30
+
+### Novidades
+- **Aba `Sistema` (`#212`):** nova aba somente leitura (sem cabeçalho nem botões de ação) exibindo apenas **Comando** e **O que abre**, com catálogo curado de `.cpl`/`.msc`/utilitários no **Windows** e utilitários filtrados pelo `PATH` no **Linux**, busca dedicada e suporte a `click`, `↑`/`↓`, `Enter` e `Ctrl + Enter`.
+
 ## v1.39.0 - 2026-12-29
 
 ## Toolbox v1.39.0
