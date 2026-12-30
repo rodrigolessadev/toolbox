@@ -1,6 +1,6 @@
 # Política de Privacidade & LGPD — Toolbox
 
-> **Última revisão:** 29/12/2026 (referência `v1.38.0`)  
+> **Última revisão:** 30/12/2026 (referência `v1.39+`)  
 > **Resumo executivo:** o **Toolbox** é um aplicativo desktop **100% local e sem nuvem própria**. Ele **não** coleta telemetria, **não** exibe anúncios, **não** envia arquivos/bancos de dados para servidores externos e **não** realiza crash reporting automático.
 
 ---
@@ -31,7 +31,7 @@ Em conformidade com o princípio da transparência, o Toolbox **não** utiliza a
 | `icons/` | Favicons baixados ou ícones extraídos de atalhos cadastrados pelo usuário. | **Enquanto o comando existir / até exclusão manual** | Armazenados localmente em disco. |
 | `editor_themes/` | Temas de cores personalizados/importados compartilhados entre `markdown-viewer` e `stract-json`. | **Indefinida (até exclusão pelo usuário)** | Arquivos `.json` apenas com paletas de cores. |
 | `markdown_viewer_session/`, `stract_json_session/`, `office_viewer_session/` | Estado de sessão (**Hot Exit**) e metadados de abas abertas pelos respectivos plugins. | **Até fechar a aba / limpar sessão** | Para abas de imagem, PDF e Office (`office-viewer`, `markdown-viewer`, `stract-json`), apenas metadados/caminhos são gravados — **nunca** `base64` ou bytes binários. |
-| `OneDrive\Toolbox\Backups`, `Documents\Toolbox Backups` ou `~/.toolbox_backup` | Cópias de backup acionadas pelo usuário (resolvidas conforme prioridade em `src-tauri/src/paths.rs`). | **Sob controle do usuário** | Atenção em ambientes corporativos: caso o OneDrive pessoal/corporativo esteja ativo, a pasta `OneDrive\Toolbox\Backups` seguirá a política de sincronização do próprio OneDrive. |
+| `OneDrive\Toolbox\Backups`, `Documents\Toolbox Backups` ou `~/.toolbox_backup` | Cópias de backup acionadas pelo usuário (resolvidas conforme prioridade em `src-tauri/src/paths.rs`). | **Sob controle do usuário** | **Atenção em ambientes corporativos:** caso o OneDrive pessoal ou corporativo esteja ativo, `OneDrive\Toolbox\Backups` seguirá automaticamente a política de sincronização/retenção do OneDrive. Para manter cópias estritamente locais, prefira `Documents\Toolbox Backups` (Windows) ou `~/.toolbox_backup` (Linux/macOS). |
 | `theme.txt` | Preferência de tema (`dark`, `light` ou `system`) em fallback de inicialização. | **Indefinida (até exclusão)** | Sem dados pessoais. |
 
 ---
@@ -50,6 +50,12 @@ Para detalhes técnicos sobre os 4 fluxos de rede do aplicativo, consulte [SECUR
 ---
 
 ## 4. Exclusão Completa de Dados & Desinstalação
+
+### Painel Nativo no Aplicativo (`v1.39.0+`)
+
+Em **Configurações → Privacidade & Dados**, o Toolbox exibe os caminhos locais exatos do banco SQLite (`toolbox.db`), logs e diretórios de dados, e oferece botão de **limpeza de histórico e cache local com confirmação explícita**, sem necessidade de comandos no terminal.
+
+### Remoção Total (Desinstalação)
 
 O usuário pode remover **100% dos dados locais** a qualquer momento, sem necessidade de solicitar exclusão a terceiros (exceto se tiver enviado feedback voluntário com e-mail).
 

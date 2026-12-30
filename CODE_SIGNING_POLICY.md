@@ -25,5 +25,5 @@ Esta política descreve como os artefatos oficiais do **Toolbox** são construí
 ## Segurança & Privacidade
 
 - **Política de segurança e reporte de vulnerabilidades:** [`SECURITY.md`](./SECURITY.md).
-- **Política de privacidade:** [`PRIVACY.md`](./PRIVACY.md) (sem telemetria nem envio de dados pessoais).
+- **Política de privacidade:** [`PRIVACY.md`](./PRIVACY.md) (sem telemetria nem envio automático de dados; formulário manual de Feedback desabilitável via política corporativa).
 - **Licença:** [`LICENSE`](./LICENSE) (MIT).
