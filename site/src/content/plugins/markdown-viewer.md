@@ -2,13 +2,13 @@
 id: "markdown-viewer"
 name: "Visualizador de Markdown"
 description: "Visualizador e editor de Markdown com títulos dinâmicos de abas, retenção de sessão (Hot Exit) e suporte a GFM."
-version: "1.19.0"
+version: "1.20.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "markdown-viewer"
 icon: "file-text"
 tags: ["markdown", "viewer", "editor", "docs", "session", "utilidade"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.19.0/markdown-viewer.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.20.0/markdown-viewer.zip"
 updated_at: "2026-12-30"
 ---
 
@@ -50,17 +50,22 @@ O **Visualizador de Markdown** é um visualizador e editor completo com **CodeMi
 ---
 
 <!-- docs-sync:start -->
-<!-- docs-sync: v1.19.0 -->
+<!-- docs-sync: v1.20.0 -->
 
-## 🆕 Novidades na v1.19.0
+## 🆕 Novidades na v1.20.0
+
+## Visualizador de Markdown v1.20.0
 
 ### Novidades
-- **markdown-viewer (`#385`):** adicionado controle de Zoom (`− | 100% | +`) no canto inferior direito da barra de status e atalho `Ctrl + Scroll` para Editor (CodeMirror 6), Preview Markdown, previews Office (`60%–200%`, passo `10%`) e imagens (`20%–400%`, passo `20%`, sincronizado com `tab.imageZoom`). Clicar no percentual reseta para `100%`; preferência persistida na sessão; controle oculto em abas PDF.
+- **Lista de tarefas simplificada:** o botão agora insere apenas `- [ ] ` com o cursor posicionado logo após o espaço (sem linhas de exemplo).
+- **Modal Inserir Link (`Ctrl + K` / `Ctrl + Click`):** pré-preenche o texto/URL a partir da seleção e valida esquemas seguros (bloqueia `javascript:`, `data:` e `vbscript:`). O clique simples no botão mantém a inserção rápida.
+- **Refazer com `Ctrl + Shift + Z`:** suporte explícito no CodeMirror 6 para Windows/Linux (mantendo `Ctrl + Y`).
+- **Seleção em blocos (retangular):** `Alt + Arrastar` habilitado no editor CodeMirror 6 (`rectangularSelection` + `crosshairCursor`).
+- **Modal de Atalhos de Teclado (`Ctrl + /` ou `F1`):** botão discreto na barra de ferramentas exibindo os atalhos reais do plugin organizados por categoria.
 
 ## What's Changed
-* feat(catalog): preencher sha256 dos 8 plugins e exigir no CI by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/388
-* feat(markdown-viewer): adicionar controle de Zoom e Ctrl+Scroll by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/389
+* feat(markdown-viewer): tarefa simples, modal link, Ctrl+Shift+Z, selecao bloco e atalhos (#393) by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/397
 
 
-**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/stract-json-2.3.2...markdown-viewer-1.19.0
+**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/office-viewer-1.1.0...markdown-viewer-1.20.0
 <!-- docs-sync:end -->
