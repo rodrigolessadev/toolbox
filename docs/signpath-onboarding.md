@@ -2,26 +2,29 @@
 
 Este documento descreve o processo para habilitar assinatura **Authenticode Windows gratuita (US\$ 0)** nos instaladores `.exe` e `.msi` do **Toolbox** por meio do programa **SignPath Foundation** para projetos open-source, complementando a assinatura criptográfica **minisign** já existente no `latest.json`.
 
-> **Status atual no CI:** os steps de assinatura em [`.github/workflows/release.yml`](../.github/workflows/release.yml) já estão preparados e **são ativados automaticamente apenas quando os 4 secrets abaixo existem**. Enquanto a aprovação do SignPath não ocorrer, as releases continuam sendo publicadas normalmente sem falhar.
+> **Status atual no CI:** os steps de assinatura em [`.github/workflows/release.yml`](../.github/workflows/release.yml) já estão preparados e **são ativados automaticamente apenas quando os 4 secrets abaixo existem**. Enquanto a assinatura Authenticode não estiver ativa, as releases continuam sendo publicadas normalmente com `minisign` (`latest.json`), `SHA256SUMS.txt` e `sbom.cdx.json`.
+
+> **Histórico da candidatura (2026-12-30):** a solicitação enviada ao programa **SignPath Foundation** (`oss-support@signpath.org`) **não foi aprovada neste momento** exclusivamente por critérios de visibilidade/adoção pública externa (stars, forks, contribuidores, artigos ou menções em comunidades como Reddit/Stack Overflow/YouTube). O programa incentivou **reaplicar no futuro** quando o projeto ganhar maior reconhecimento. Caso seja necessário habilitar antes, existe a opção de assinatura paga em [https://docs.signpath.io/change-subscription](https://docs.signpath.io/change-subscription).
 
 ---
 
 ## 1. Checklist de Elegibilidade
 
-Antes de enviar a aplicação, confirme os requisitos exigidos pelo SignPath Foundation:
+Antes de enviar uma nova aplicação, confirme os requisitos exigidos pelo SignPath Foundation:
 
-- [ ] Repositório público no GitHub (`https://github.com/rodrigolessadev/toolbox`);
-- [ ] Licença open-source aprovada pela OSI (**MIT License**);
-- [ ] Builds gerados de forma transparente e reproduzível via **GitHub Actions** (já configurado com actions pinadas por SHA completo);
-- [ ] Política pública de segurança publicada ([`SECURITY.md`](../SECURITY.md) e [`PRIVACY.md`](../PRIVACY.md));
-- [ ] **Code Signing Policy** pública definida (minuta na Seção 2 abaixo);
-- [ ] Equipe de revisão/aprovação definida (nomeação de ao menos 1 aprovador responsável pelas releases).
+- [x] Repositório público no GitHub (`https://github.com/rodrigolessadev/toolbox`);
+- [x] Licença open-source aprovada pela OSI ([`LICENSE`](../LICENSE) — **MIT License**);
+- [x] Builds gerados de forma transparente e reproduzível via **GitHub Actions** (actions pinadas por SHA completo);
+- [x] Política pública de segurança publicada ([`SECURITY.md`](../SECURITY.md) e [`PRIVACY.md`](../PRIVACY.md));
+- [x] **Code Signing Policy** pública publicada ([`CODE_SIGNING_POLICY.md`](../CODE_SIGNING_POLICY.md));
+- [x] Equipe de revisão/aprovação definida (Rodrigo Lessa — `@rodrigolessadev`);
+- [ ] Sinais externos de adoção e visibilidade pública (stars, forks, contribuidores ou referências independentes).
 
 ---
 
-## 2. Minuta — Code Signing Policy Pública
+## 2. Minuta — Atribuição SignPath (após aprovação)
 
-Publique uma página ou seção pública (ex.: no `README.md`, `SECURITY.md` ou página no site) com o texto abaixo adaptado:
+A política pública ativa está em [`CODE_SIGNING_POLICY.md`](../CODE_SIGNING_POLICY.md). **Somente após** a aprovação e ativação da assinatura Authenticode, inclua a atribuição oficial exigida pelo programa:
 
 > ### Code Signing Policy — Toolbox
 >
@@ -36,7 +39,7 @@ Publique uma página ou seção pública (ex.: no `README.md`, `SECURITY.md` ou 
 
 ## 3. Passo a Passo de Submissão
 
-1. Acesse [https://signpath.io/solutions/open-source-community](https://signpath.io/solutions/open-source-community) ou [https://signpath.org/](https://signpath.org/) (portal da SignPath Foundation).
+1. Acesse [https://signpath.org/apply](https://signpath.org/apply) (formulário oficial) ou [https://signpath.io/solutions/open-source-community](https://signpath.io/solutions/open-source-community).
 2. Preencha o formulário de aplicação indicando:
    - URL do repositório (`https://github.com/rodrigolessadev/toolbox`);
    - Licença (`MIT`);
