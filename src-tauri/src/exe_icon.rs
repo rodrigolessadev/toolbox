@@ -1,3 +1,4 @@
+#[cfg(windows)]
 use base64::Engine as _;
 
 /// Extrai o primeiro ícone de um .exe do Windows e retorna
@@ -132,6 +133,7 @@ fn extract_icon_windows(path: &str) -> Result<String, String> {
 // Codificador PNG mínimo sem dependência externa
 // RFC 2083: IHDR + IDAT (deflate stored) + IEND
 // ──────────────────────────────────────────────────────────────────────────────
+#[cfg(windows)]
 fn encode_png_rgba(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
     let mut out: Vec<u8> = Vec::new();
     out.extend_from_slice(b"\x89PNG\r\n\x1a\n"); // assinatura
@@ -157,6 +159,7 @@ fn encode_png_rgba(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, St
     Ok(out)
 }
 
+#[cfg(windows)]
 fn write_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&(data.len() as u32).to_be_bytes());
     out.extend_from_slice(kind);
@@ -164,6 +167,7 @@ fn write_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&crc32(kind, data).to_be_bytes());
 }
 
+#[cfg(windows)]
 fn crc32(a: &[u8], b: &[u8]) -> u32 {
     let mut c = 0xFFFF_FFFFu32;
     for &byte in a.iter().chain(b.iter()) {
@@ -173,6 +177,7 @@ fn crc32(a: &[u8], b: &[u8]) -> u32 {
 }
 
 /// Deflate "stored" blocks (nível 0, sem compressão) — RFC 1951
+#[cfg(windows)]
 fn deflate_store(data: &[u8]) -> Vec<u8> {
     let mut out = vec![0x78, 0x01]; // zlib header
     const BMAX: usize = 65535;
@@ -197,6 +202,7 @@ fn deflate_store(data: &[u8]) -> Vec<u8> {
     out
 }
 
+#[cfg(windows)]
 static CRC_TABLE: [u32; 256] = {
     let mut t = [0u32; 256];
     let mut i = 0usize;

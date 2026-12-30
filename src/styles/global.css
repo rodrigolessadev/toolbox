@@ -1538,3 +1538,13 @@ kbd {
   font-weight: 500;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
 }
+
+.error-boundary-fallback {
+  padding: 24px;
+  font-family: monospace;
+  color: var(--md-sys-color-error, var(--danger));
+  background: var(--md-sys-color-background, var(--bg));
+  min-height: 100vh;
+  white-space: pre-wrap;
+  font-size: 13px;
+}

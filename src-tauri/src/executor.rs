@@ -167,6 +167,7 @@ fn run_clipboard(name: &str, entry: &CommandEntry) -> Result<RunResult, String> 
 /// Remove variáveis de ambiente que o empacotamento AppImage injeta no processo pai
 /// (como PYTHONHOME e PYTHONPATH apontando para /tmp/.mount_toolbXXXXXX),
 /// prevenindo erros de carregamento e crash na execução de ferramentas externas.
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
 pub fn sanitize_appimage_env(cmd: &mut Command) {
     #[cfg(target_os = "linux")]
     {
@@ -264,6 +265,7 @@ fn run_script(_app: &AppHandle, name: &str, entry: &CommandEntry) -> Result<RunR
 }
 
 /// Prepara comando cmd.exe para abrir URL no navegador padrão do host Windows a partir do WSL2
+#[cfg(any(target_os = "linux", test))]
 pub fn build_wsl_link_command(url: &str) -> Command {
     let escaped_url = url.replace('&', "^&");
     let mut cmd = Command::new("cmd.exe");
