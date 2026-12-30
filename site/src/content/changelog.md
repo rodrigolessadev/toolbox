@@ -1,3 +1,11 @@
+## v1.41.1 - 2026-12-30
+
+## Toolbox v1.41.1
+
+### Correções
+- **Instalador Windows MSI (WiX):** corrigidas as violações ICE64/ICE69 em `src-tauri/windows/startmenu.wxs` utilizando `explorer.exe` + `Arguments` para os atalhos **Pasta de Logs** e **Pasta de Plugins** (sem criar/remover diretórios em `AppDataFolder`).
+- **Observabilidade de CI:** habilitado `--verbose` no build Tauri Windows em `release.yml` para diagnóstico imediato de erros do `light.exe`.
+
 ## v1.41.0 - 2026-12-30
 
 ## Toolbox v1.41.0

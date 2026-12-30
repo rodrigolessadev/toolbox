@@ -1,3 +1,15 @@
+## v1.41.1 - 2026-12-30 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.1/Toolbox_1.41.1_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.1/toolbox_1.41.1_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.1/Toolbox_1.41.1_amd64.AppImage)
+<details>
+<summary>Ver detalhes da versao</summary>
+
+## Toolbox v1.41.1
+
+### Correções
+- **Instalador Windows MSI (WiX):** corrigidas as violações ICE64/ICE69 em `src-tauri/windows/startmenu.wxs` utilizando `explorer.exe` + `Arguments` para os atalhos **Pasta de Logs** e **Pasta de Plugins** (sem criar/remover diretórios em `AppDataFolder`).
+- **Observabilidade de CI:** habilitado `--verbose` no build Tauri Windows em `release.yml` para diagnóstico imediato de erros do `light.exe`.
+
+</details>
+
 ## v1.41.0 - 2026-12-30 [Windows Setup](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.0/Toolbox_1.41.0_x64-setup.exe) | [Linux DEB](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.0/toolbox_1.41.0_amd64.deb) | [Linux AppImage](https://github.com/rodrigolessadev/toolbox/releases/download/v1.41.0/Toolbox_1.41.0_amd64.AppImage)
 <details>
 <summary>Ver detalhes da versao</summary>
