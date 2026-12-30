@@ -2,13 +2,13 @@
 id: "senior-api-client"
 name: "Senior X API Client"
 description: "Cliente de APIs especializado em Senior X Bridge e JobConvo API v2 com login Bearer em memória, OpenAPI/Swagger e diagnóstico de genericError."
-version: "1.1.0"
+version: "1.3.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "senior-api-client"
 icon: "send"
 tags: ["plugin", "senior-api-client"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/senior-api-client-1.1.0/senior-api-client.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/senior-api-client-1.3.0/senior-api-client.zip"
 updated_at: "2026-12-30"
 ---
 
@@ -82,19 +82,34 @@ O **Senior X API Client** é um cliente HTTP offline-first especializado nos flu
 ---
 
 <!-- docs-sync:start -->
-<!-- docs-sync: v1.1.0 -->
+<!-- docs-sync: v1.3.0 -->
 
-## 🆕 Novidades na v1.1.0
+## 🆕 Novidades na v1.3.0
 
-## Senior X API Client v1.1.0
+## Senior X API Client v1.3.0
 
-### Novidades
-- **Autenticação JobConvo / URL livre (100% em memória):**
-  - Suporte a **Bearer Token**, **API Key** (`X-API-Key` ou header customizado), **Basic Auth** e **Login via endpoint POST** configurável (extrai `token`, `access_token`, `access` ou `jsonToken.access_token`).
-  - Dica visual automática dos esquemas declarados em `securitySchemes` (OpenAPI 3.x) e `securityDefinitions` (Swagger 2.0).
-  - Sanitização automática de headers customizados, `X-API-Key` e `Authorization` no histórico SQLite e nos logs.
-- **Nova aba navegável `Endpoints`:**
-  - Lista interativa dos endpoints do contrato OpenAPI/Swagger com filtro por texto (`path`, resumo, tags) e por método HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-  - Resolução automática de `base_url` (OpenAPI 3.x `servers[0].url` → Swagger 2.0 `schemes://host+basePath` → fallback).
-  - Clicar em um endpoint preenche automaticamente **Método**, **URL completa** (preservando `{id}`) e atualiza a aba **Regras da API**.
+### UI/UX, Layout & Produtividade (#407)
+- **Tema claro/escuro real & ícones Lucide:** `#brand-icon` (`send`) renderizado corretamente, botão de tema com `sun`/`moon` alternando `data-theme="light|dark"` e suporte a modo claro nos editores CodeMirror 6 (`--cm-*`).
+- **Modais M3 e Sidebar:** criar/editar favorito via modal (sem `window.prompt`), confirmação antes de limpar histórico, busca instantânea em Favoritos/Histórico e sidebar recolhível.
+- **Splitter, Layout & Zoom:** divisor arrastável entre Request e Response, toggle Lado a lado / Empilhado e barra de status com **Zoom `− | 100% | +`** + **`Ctrl + Scroll`** (`60%–200%`).
+- **Ações da resposta e atalhos:** chip de autenticação com provedor + countdown local, botões **Copiar**, **Salvar `.json`** e **Cancelar** requisição em andamento, além de `Ctrl+Enter`, `Ctrl+S`, `Ctrl+Shift+F` e `Esc`.
+- **Preferências no SQLite Central:** `theme`, `zoom_percent`, `sidebar_collapsed` e `split_layout` persistidos em `plugin_senior_api_client_prefs` no `toolbox.db` central.
+
+### Múltiplas Abas, Path Params, cURL & Timeout (#408)
+- **Múltiplas Abas em memória:** nova aba (`+`), alternar, duplicar e fechar com estado isolado de Request/Response e sessão de autenticação compartilhada (zero persistência de abas em disco).
+- **Path Params automáticos:** detecta placeholders `{id}` / `{employeeId}` (ignorando `{{variavel}}`), aplica URL-encoding no envio sem sobrescrever o template e valida campos obrigatórios vazios.
+- **Importar / Copiar cURL seguro:** parsing via `shlex.split` puro (zero shell/`subprocess`/`eval`) com opção de mover credenciais `Bearer`/`-u` para a sessão em memória, e cópia de comando sanitizado por padrão (`[REDACTED]`).
+- **Timeout configurável:** seletor na barra de requisição (`10s`, `30s` padrão, `60s`, `120s`).
+
+### Ambientes, Pastas, Auto-refresh & Extração (#409)
+- **Ambientes & Variáveis (`{{host}}`, `{{tenant}}`, `{{base_url}}`):** seletor de ambiente ativo na topbar + modal CRUD persistido em `plugin_senior_api_client_environments` (`toolbox.db`), interpolação automática com aviso para variáveis não resolvidas e trava anti-segredo bloqueando chaves sensíveis (`password`, `token`, `secret`, `api_key`, etc.).
+- **Pastas & Coleções Sanitizadas:** favoritos agrupados de forma recolhível por pasta (`folder`, migração idempotente) com **Exportar/Importar JSON sanitizado** (`schema_version: 1`, limite `10 MB`).
+- **Auto-refresh opcional em `401 Unauthorized`:** checkbox no modal **Autenticar** (desativado por padrão); quando ativado e há `refresh_token` em memória, renova o token e refaz a requisição **no máximo 1 vez**.
+- **Extração de variáveis da resposta:** percorre caminhos JSON (ex.: `data.items[0].employeeId`, sem `eval`) para copiar ou salvar como variável de sessão em memória (descartada ao fechar o plugin).
+
+### Performance (#407)
+- Polling IPC de 1s substituído por countdown local em JS (`expires_at`).
+- Prévia de URL **Senior X Bridge** calculada localmente sem IPC a cada tecla.
+- Limpeza de logs (`cleanup_old_logs()`) limitada a 1×/dia por diretório.
+- Filtro de **Endpoints** com debounce de `120ms` e agrupamento recolhível por `tag`.
 <!-- docs-sync:end -->
