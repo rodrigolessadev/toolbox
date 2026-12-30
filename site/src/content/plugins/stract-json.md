@@ -1,15 +1,15 @@
 ---
 id: "stract-json"
 name: "Stract JSON"
-description: "Editor e visualizador de JSON & Logs Kibana com CodeMirror 6, tema Dracula, múltiplas abas, Explorador, Sumário navegável, expansão de escapes e filtro por campo."
-version: "2.1.0"
+description: "Extração de estruturas JSON embutidas em logs e textos não estruturados."
+version: "2.4.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "stract-json"
 icon: "scan-search"
 tags: ["dev", "json", "kibana", "logs", "editor", "extração", "dados"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.1.0/stract-json.zip"
-updated_at: "2026-12-29"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/stract-json-2.4.0/stract-json.zip"
+updated_at: "2026-12-30"
 ---
 
 # 🧩 Stract JSON — Editor & Visualizador de JSON e Logs Kibana
@@ -57,3 +57,20 @@ O **Stract JSON** evoluiu de um extrator simples para um **Editor e Visualizador
 - `Ctrl + W`: Fechar Aba Ativa
 - `Ctrl + F`: Buscar / Substituir (pt-BR)
 - `Ctrl + Tab` / `Ctrl + 1..9`: Navegar entre Abas
+
+---
+
+<!-- docs-sync:start -->
+<!-- docs-sync: v2.4.0 -->
+
+## 🆕 Novidades na v2.4.0
+
+### Novidades
+- **stract-json (`#386`):** adicionado controle de Zoom (`− | 100% | +`) no canto inferior direito da barra de status e atalho `Ctrl + Scroll` para Editor (CodeMirror 6), Leitor Inteligente, previews Office (`60%–200%`, passo `10%`) e imagens (`20%–400%`, passo `20%`, sincronizado com `tab.imageZoom`). Clicar no percentual reseta para `100%`; preferência persistida na sessão; controle oculto em abas PDF.
+
+## What's Changed
+* feat(stract-json): adicionar controle de Zoom e Ctrl+Scroll by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/392
+
+
+**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/markdown-viewer-1.19.0...stract-json-2.4.0
+<!-- docs-sync:end -->
