@@ -51,6 +51,20 @@
     ],
     "shortDescription": "Toolbox com Plugins",
     "longDescription": "Aplicativo desktop moderno e leve para executar comandos, links e aplicativos via plugins personalizados.",
+    "windows": {
+      "nsis": {
+        "startMenuFolder": "Toolbox",
+        "installerHooks": "windows/hooks.nsh"
+      },
+      "wix": {
+        "fragmentPaths": [
+          "windows/startmenu.wxs"
+        ],
+        "componentRefs": [
+          "ToolboxStartMenuShortcutsComponent"
+        ]
+      }
+    },
     "linux": {
       "deb": {
         "depends": [
