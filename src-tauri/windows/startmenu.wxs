@@ -4,14 +4,6 @@
     <!-- Propriedade pública: permite msiexec /i Toolbox.msi ADDSTARTMENUFOLDER=0 -->
     <Property Id="ADDSTARTMENUFOLDER" Value="1" />
 
-    <!-- Garante a criação prévia de %APPDATA%\com.toolbox.desktop\logs e \plugins -->
-    <DirectoryRef Id="AppDataFolder">
-      <Directory Id="ToolboxAppDataDir" Name="com.toolbox.desktop">
-        <Directory Id="ToolboxLogsDir" Name="logs" />
-        <Directory Id="ToolboxPluginsDir" Name="plugins" />
-      </Directory>
-    </DirectoryRef>
-
     <!-- Pasta "Toolbox" no Menu Iniciar -->
     <DirectoryRef Id="ProgramMenuFolder">
       <Directory Id="ToolboxStartMenuSubDir" Name="Toolbox" />
@@ -21,22 +13,25 @@
       <Component Id="ToolboxStartMenuShortcutsComponent" Guid="*">
         <Condition><![CDATA[ADDSTARTMENUFOLDER = "1"]]></Condition>
 
-        <CreateFolder Directory="ToolboxLogsDir" />
-        <CreateFolder Directory="ToolboxPluginsDir" />
-
+        <!--
+          Usa explorer.exe + Arguments para evitar violações WiX ICE64/ICE69
+          (não cria/remove diretórios em AppDataFolder nem cruza DirectoryRef).
+        -->
         <Shortcut
           Id="ToolboxLogsShortcut"
           Name="Pasta de Logs"
           Description="Abre a pasta de logs do Toolbox"
-          Target="[ToolboxLogsDir]"
-          WorkingDirectory="ToolboxLogsDir" />
+          Target="[WindowsFolder]explorer.exe"
+          Arguments="[AppDataFolder]com.toolbox.desktop\logs"
+          WorkingDirectory="WindowsFolder" />
 
         <Shortcut
           Id="ToolboxPluginsShortcut"
           Name="Pasta de Plugins"
           Description="Abre a pasta de plugins instalados do Toolbox"
-          Target="[ToolboxPluginsDir]"
-          WorkingDirectory="ToolboxPluginsDir" />
+          Target="[WindowsFolder]explorer.exe"
+          Arguments="[AppDataFolder]com.toolbox.desktop\plugins"
+          WorkingDirectory="WindowsFolder" />
 
         <!-- Remove apenas a pasta do Menu Iniciar (se vazia) na desinstalação -->
         <RemoveFolder Id="RemoveToolboxStartMenuSubDir" On="uninstall" />
