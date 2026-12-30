@@ -1,15 +1,15 @@
 ---
 id: "markdown-viewer"
 name: "Visualizador de Markdown"
-description: "Visualizador e editor de Markdown com CodeMirror 6, temas compartilhados, títulos dinâmicos de abas, retenção de sessão (Hot Exit) e suporte a GFM."
-version: "1.17.0"
+description: "Visualizador e editor de Markdown com títulos dinâmicos de abas, retenção de sessão (Hot Exit) e suporte a GFM."
+version: "1.19.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "markdown-viewer"
 icon: "file-text"
 tags: ["markdown", "viewer", "editor", "docs", "session", "utilidade"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.17.0/markdown-viewer.zip"
-updated_at: "2026-12-29"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.19.0/markdown-viewer.zip"
+updated_at: "2026-12-30"
 ---
 
 # 📝 Visualizador e Editor de Markdown (GFM)
@@ -46,3 +46,21 @@ O **Visualizador de Markdown** é um visualizador e editor completo com **CodeMi
 ### 4. Modos de Visualização & Atalhos
 - 👁️ **Visualização**, ✏️ **Editor** e 🌓 **Dividido (Split)** com sincronização de rolagem.
 - `Ctrl + N` / `Ctrl + T`: Nova Aba · `Ctrl + W`: Fechar Aba · `Ctrl + O`: Abrir · `Ctrl + S`: Salvar · `Ctrl + B` / `Ctrl + I`: Negrito / Itálico · `Ctrl + F`: Buscar (pt-BR).
+
+---
+
+<!-- docs-sync:start -->
+<!-- docs-sync: v1.19.0 -->
+
+## 🆕 Novidades na v1.19.0
+
+### Novidades
+- **markdown-viewer (`#385`):** adicionado controle de Zoom (`− | 100% | +`) no canto inferior direito da barra de status e atalho `Ctrl + Scroll` para Editor (CodeMirror 6), Preview Markdown, previews Office (`60%–200%`, passo `10%`) e imagens (`20%–400%`, passo `20%`, sincronizado com `tab.imageZoom`). Clicar no percentual reseta para `100%`; preferência persistida na sessão; controle oculto em abas PDF.
+
+## What's Changed
+* feat(catalog): preencher sha256 dos 8 plugins e exigir no CI by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/388
+* feat(markdown-viewer): adicionar controle de Zoom e Ctrl+Scroll by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/389
+
+
+**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/stract-json-2.3.2...markdown-viewer-1.19.0
+<!-- docs-sync:end -->
