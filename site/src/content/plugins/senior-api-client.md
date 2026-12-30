@@ -2,13 +2,13 @@
 id: "senior-api-client"
 name: "Senior X API Client"
 description: "Cliente de APIs especializado em Senior X Bridge e JobConvo API v2 com login Bearer em memória, OpenAPI/Swagger e diagnóstico de genericError."
-version: "1.1.0"
+version: "1.2.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "senior-api-client"
 icon: "send"
 tags: ["plugin", "senior-api-client"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/senior-api-client-1.1.0/senior-api-client.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/senior-api-client-1.2.0/senior-api-client.zip"
 updated_at: "2026-12-30"
 ---
 
@@ -82,19 +82,20 @@ O **Senior X API Client** é um cliente HTTP offline-first especializado nos flu
 ---
 
 <!-- docs-sync:start -->
-<!-- docs-sync: v1.1.0 -->
+<!-- docs-sync: v1.2.0 -->
 
-## 🆕 Novidades na v1.1.0
+## 🆕 Novidades na v1.2.0
 
-## Senior X API Client v1.1.0
+## Senior X API Client v1.2.0
 
 ### Novidades
-- **Autenticação JobConvo / URL livre (100% em memória):**
-  - Suporte a **Bearer Token**, **API Key** (`X-API-Key` ou header customizado), **Basic Auth** e **Login via endpoint POST** configurável (extrai `token`, `access_token`, `access` ou `jsonToken.access_token`).
-  - Dica visual automática dos esquemas declarados em `securitySchemes` (OpenAPI 3.x) e `securityDefinitions` (Swagger 2.0).
-  - Sanitização automática de headers customizados, `X-API-Key` e `Authorization` no histórico SQLite e nos logs.
-- **Nova aba navegável `Endpoints`:**
-  - Lista interativa dos endpoints do contrato OpenAPI/Swagger com filtro por texto (`path`, resumo, tags) e por método HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-  - Resolução automática de `base_url` (OpenAPI 3.x `servers[0].url` → Swagger 2.0 `schemes://host+basePath` → fallback).
-  - Clicar em um endpoint preenche automaticamente **Método**, **URL completa** (preservando `{id}`) e atualiza a aba **Regras da API**.
+- **Ajustes no modal Autenticar:**
+  - Abas renomeadas para **`JobConvo`** (botão `Aplicar Auth JobConvo`) e **`Login POST JobConvo`**.
+  - Modo **`Direto (api.senior.com.br)`** definido como padrão no Login Senior X, ocultando/desabilitando `Host` e `Tenant` até que o modo `Bridge` seja selecionado.
+  - Abertura automática da aba coerente com o **Preset** ativo (`Senior X Bridge` → `Login Senior X`; `JobConvo API v2` → `JobConvo`; `URL livre` → mantém última aba ou `Bearer / API Key`).
+  - Feedback visual (`loading`/`disabled`) nos botões assíncronos de autenticação e carregamento de catálogo/Swagger.
+- **Catálogo em cascata `Produto → Categoria → Endpoints` (`dev.senior.com.br`):**
+  - Carregamento manual a partir de `https://dev.senior.com.br/apis_privadas/` com allowlist HTTPS estrita, bloqueio de redirecionamentos externos, limite de `10 MB`, cache em memória (TTL 15 min) e fallback para importação local `.json`/`.yaml`.
+- **Sincronização Senior X Bridge:**
+  - Substituição automática de `/t/senior.com.br/` e `/t/{tenant}/` pelo `tenant` ativo ao clicar em um endpoint, mantendo o preset `Senior X Bridge` e preenchendo os 6 campos estruturados.
 <!-- docs-sync:end -->
