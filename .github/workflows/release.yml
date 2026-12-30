@@ -144,6 +144,7 @@ jobs:
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true
+          args: ${{ matrix.platform == 'windows-latest' && '--verbose' || '' }}
 
       # Assinatura Authenticode Windows gratuita (SignPath Foundation) — opcional/condicional.
       # Só executa quando os 4 secrets estiverem configurados; não quebra builds antes da aprovação.
