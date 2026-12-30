@@ -19,15 +19,7 @@ class ErrorBoundary extends React.Component<
   render() {
     if (this.state.error) {
       return (
-        <div style={{
-          padding: 24,
-          fontFamily: "monospace",
-          color: "#ff6369",
-          background: "#0e1014",
-          minHeight: "100vh",
-          whiteSpace: "pre-wrap",
-          fontSize: 13,
-        }}>
+        <div className="error-boundary-fallback">
           <strong>Erro de renderização:</strong>
           {"\n\n"}
           {this.state.error.message}
