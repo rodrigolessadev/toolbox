@@ -498,7 +498,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   gap: 2px;
   padding: 4px 12px 8px;
   flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.app__tabs::-webkit-scrollbar { display: none; }
 
 .app__tab {
   background: transparent;

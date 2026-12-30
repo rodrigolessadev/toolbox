@@ -45,7 +45,10 @@ pub fn split_command_line(input: &str) -> (String, Option<String>) {
 /// Identifica se um utilitário do sistema tradicionalmente requer privilégios elevados
 pub fn is_known_elevated_utility(name: &str) -> bool {
     let lower = name.to_lowercase();
-    let base = lower.trim_end_matches(".exe").trim_end_matches(".msc");
+    let base = lower
+        .trim_end_matches(".exe")
+        .trim_end_matches(".msc")
+        .trim_end_matches(".cpl");
     matches!(
         base,
         "regedit"
@@ -62,6 +65,8 @@ pub fn is_known_elevated_utility(name: &str) -> bool {
             | "resmon"
             | "perfmon"
             | "taskmgr"
+            | "taskschd"
+            | "wf"
             | "netsh"
             | "sfc"
             | "chkdsk"
@@ -105,31 +110,48 @@ pub fn describe_system_command(name: &str, ext: &str) -> String {
     }
 }
 
-/// Lista de utilitários essenciais nativos do Windows
-pub fn get_builtin_system_commands() -> Vec<SystemCommandItem> {
+/// Catálogo curado de utilitários essenciais nativos do Windows (`.cpl`, `.msc` e ferramentas).
+pub fn get_windows_builtin_commands() -> Vec<SystemCommandItem> {
     let essentials = [
-        ("wt", "wt.exe", "Windows Terminal", false),
-        ("cmd", "cmd.exe", "Prompt de Comando", false),
-        ("powershell", "powershell.exe", "Windows PowerShell", false),
-        ("pwsh", "pwsh.exe", "PowerShell Core", false),
-        ("calc", "calc.exe", "Calculadora do Windows", false),
-        ("notepad", "notepad.exe", "Bloco de Notas", false),
-        ("mspaint", "mspaint.exe", "Paint", false),
-        ("explorer", "explorer.exe", "Explorador de Arquivos", false),
-        ("control", "control.exe", "Painel de Controle", false),
-        ("mstsc", "mstsc.exe", "Conexão de Área de Trabalho Remota", false),
-        ("dxdiag", "dxdiag.exe", "Diagnóstico do DirectX", false),
-        ("msconfig", "msconfig.exe", "Configuração do Sistema", true),
-        ("taskmgr", "taskmgr.exe", "Gerenciador de Tarefas", true),
-        ("regedit", "regedit.exe", "Editor do Registro", true),
+        // Painel de Controle (.cpl)
+        ("ncpa.cpl", "ncpa.cpl", "Conexões de Rede", false),
+        ("sysdm.cpl", "sysdm.cpl", "Propriedades do Sistema", false),
+        ("appwiz.cpl", "appwiz.cpl", "Programas e Recursos", false),
+        ("inetcpl.cpl", "inetcpl.cpl", "Opções da Internet", false),
+        ("firewall.cpl", "firewall.cpl", "Firewall do Windows", false),
+        ("powercfg.cpl", "powercfg.cpl", "Opções de Energia", false),
+        ("timedate.cpl", "timedate.cpl", "Data e Hora", false),
+        ("intl.cpl", "intl.cpl", "Região e Idioma", false),
+        ("main.cpl", "main.cpl", "Propriedades do Mouse", false),
+        ("mmsys.cpl", "mmsys.cpl", "Configurações de Som", false),
+        ("desk.cpl", "desk.cpl", "Configurações de Vídeo", false),
+        // Consoles de Gerenciamento (.msc)
         ("services.msc", "services.msc", "Serviços do Windows", true),
         ("devmgmt.msc", "devmgmt.msc", "Gerenciador de Dispositivos", true),
         ("diskmgmt.msc", "diskmgmt.msc", "Gerenciamento de Disco", true),
         ("eventvwr.msc", "eventvwr.msc", "Visualizador de Eventos", true),
         ("compmgmt.msc", "compmgmt.msc", "Gerenciamento do Computador", true),
         ("perfmon.msc", "perfmon.msc", "Monitor de Desempenho", true),
-        ("resmon.exe", "resmon.exe", "Monitor de Recursos", true),
-        ("cleanmgr.exe", "cleanmgr.exe", "Limpeza de Disco", true),
+        ("taskschd.msc", "taskschd.msc", "Agendador de Tarefas", true),
+        ("wf.msc", "wf.msc", "Firewall com Segurança Avançada", true),
+        ("certmgr.msc", "certmgr.msc", "Gerenciador de Certificados", false),
+        // Utilitários Nativos
+        ("regedit", "regedit.exe", "Editor do Registro", true),
+        ("taskmgr", "taskmgr.exe", "Gerenciador de Tarefas", true),
+        ("msconfig", "msconfig.exe", "Configuração do Sistema", true),
+        ("resmon", "resmon.exe", "Monitor de Recursos", true),
+        ("cleanmgr", "cleanmgr.exe", "Limpeza de Disco", true),
+        ("mstsc", "mstsc.exe", "Conexão de Área de Trabalho Remota", false),
+        ("dxdiag", "dxdiag.exe", "Diagnóstico do DirectX", false),
+        ("wt", "wt.exe", "Windows Terminal", false),
+        ("cmd", "cmd.exe", "Prompt de Comando", false),
+        ("powershell", "powershell.exe", "Windows PowerShell", false),
+        ("pwsh", "pwsh.exe", "PowerShell Core", false),
+        ("explorer", "explorer.exe", "Explorador de Arquivos", false),
+        ("control", "control.exe", "Painel de Controle", false),
+        ("calc", "calc.exe", "Calculadora do Windows", false),
+        ("notepad", "notepad.exe", "Bloco de Notas", false),
+        ("mspaint", "mspaint.exe", "Paint", false),
     ];
 
     essentials
@@ -141,6 +163,102 @@ pub fn get_builtin_system_commands() -> Vec<SystemCommandItem> {
             is_elevated_required: *elevated,
         })
         .collect()
+}
+
+/// Catálogo curado de utilitários nativos para Linux.
+pub fn get_linux_candidate_commands() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("gnome-control-center", "Configurações do Sistema"),
+        ("systemsettings", "Configurações do Sistema (KDE)"),
+        ("xfce4-settings-manager", "Configurações do Sistema (XFCE)"),
+        ("nm-connection-editor", "Conexões de Rede"),
+        ("pavucontrol", "Controle de Volume e Áudio"),
+        ("blueman-manager", "Gerenciador de Bluetooth"),
+        ("gnome-disks", "Utilitário de Discos"),
+        ("gnome-system-monitor", "Monitor do Sistema"),
+        ("baobab", "Analisador de Uso de Disco"),
+        ("nautilus", "Gerenciador de Arquivos (GNOME)"),
+        ("dolphin", "Gerenciador de Arquivos (KDE)"),
+        ("thunar", "Gerenciador de Arquivos (XFCE)"),
+        ("htop", "Monitor de Processos no Terminal"),
+        ("btop", "Monitor de Recursos no Terminal"),
+    ]
+}
+
+fn is_executable_file(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = path.metadata() {
+            return meta.permissions().mode() & 0o111 != 0;
+        }
+        return false;
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+/// Filtra comandos candidatos mantendo apenas executáveis existentes nos diretórios informados.
+pub fn filter_commands_in_path(
+    candidates: &[(&str, &str)],
+    path_dirs: &[PathBuf],
+) -> Vec<SystemCommandItem> {
+    let mut items = Vec::new();
+    for (name, desc) in candidates {
+        for dir in path_dirs {
+            let candidate = dir.join(name);
+            if is_executable_file(&candidate) {
+                items.push(SystemCommandItem {
+                    name: (*name).to_string(),
+                    path: candidate.to_string_lossy().to_string(),
+                    description: Some((*desc).to_string()),
+                    is_elevated_required: false,
+                });
+                break;
+            }
+        }
+    }
+    items
+}
+
+/// Lista de utilitários essenciais nativos do sistema operacional atual.
+#[cfg(windows)]
+pub fn get_builtin_system_commands() -> Vec<SystemCommandItem> {
+    let mut search_dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|v| std::env::split_paths(&v).collect())
+        .unwrap_or_default();
+    if let Some(sys_root) = std::env::var_os("SystemRoot") {
+        search_dirs.push(PathBuf::from(sys_root).join("System32"));
+    }
+
+    let builtins = get_windows_builtin_commands();
+    let available: Vec<SystemCommandItem> = builtins
+        .iter()
+        .filter(|item| {
+            search_dirs.iter().any(|dir| dir.join(&item.path).is_file())
+        })
+        .cloned()
+        .collect();
+
+    if available.is_empty() {
+        builtins
+    } else {
+        available
+    }
+}
+
+#[cfg(not(windows))]
+pub fn get_builtin_system_commands() -> Vec<SystemCommandItem> {
+    let path_dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|v| std::env::split_paths(&v).collect())
+        .unwrap_or_default();
+    let candidates = get_linux_candidate_commands();
+    filter_commands_in_path(&candidates, &path_dirs)
 }
 
 /// Lê aplicativos registrados na chave App Paths do Registro do Windows
@@ -304,22 +422,25 @@ pub fn scan_optimized_system_commands() -> Vec<SystemCommandItem> {
         command_map.insert(item.name.to_lowercase(), item);
     }
 
-    // 2. Registro do Windows (App Paths)
-    for item in scan_registry_app_paths() {
-        let key = item.name.to_lowercase();
-        command_map.entry(key).or_insert(item);
-    }
+    #[cfg(windows)]
+    {
+        // 2. Registro do Windows (App Paths)
+        for item in scan_registry_app_paths() {
+            let key = item.name.to_lowercase();
+            command_map.entry(key).or_insert(item);
+        }
 
-    // 3. WindowsApps Execution Aliases (wt, winget, python, etc.)
-    for item in scan_windows_apps_aliases() {
-        let key = item.name.to_lowercase();
-        command_map.entry(key).or_insert(item);
-    }
+        // 3. WindowsApps Execution Aliases (wt, winget, python, etc.)
+        for item in scan_windows_apps_aliases() {
+            let key = item.name.to_lowercase();
+            command_map.entry(key).or_insert(item);
+        }
 
-    // 4. Atalhos do Menu Iniciar
-    for item in scan_start_menu_shortcuts() {
-        let key = item.name.to_lowercase();
-        command_map.entry(key).or_insert(item);
+        // 4. Atalhos do Menu Iniciar
+        for item in scan_start_menu_shortcuts() {
+            let key = item.name.to_lowercase();
+            command_map.entry(key).or_insert(item);
+        }
     }
 
     command_map.into_values().collect()
@@ -351,7 +472,26 @@ pub fn resolve_system_command(query: &str) -> Option<(PathBuf, Option<String>)> 
         }
     }
 
+    #[cfg(windows)]
+    if let Some(sys_root) = std::env::var_os("SystemRoot") {
+        let sys32 = PathBuf::from(sys_root).join("System32");
+        let candidate = sys32.join(&cmd_name);
+        if candidate.is_file() {
+            return Some((candidate, args));
+        }
+        let candidate_exe = sys32.join(format!("{}.exe", cmd_name));
+        if candidate_exe.is_file() {
+            return Some((candidate_exe, args));
+        }
+    }
+
     None
+}
+
+/// Retorna apenas o catálogo curado de comandos nativos do sistema operacional atual (aba "Sistema").
+#[tauri::command]
+pub fn list_builtin_system_commands() -> Vec<SystemCommandItem> {
+    get_builtin_system_commands()
 }
 
 /// Consulta os comandos do sistema a partir do banco de dados SQLite central
@@ -416,8 +556,11 @@ mod tests {
         assert!(is_known_elevated_utility("regedit.exe"));
         assert!(is_known_elevated_utility("services.msc"));
         assert!(is_known_elevated_utility("devmgmt.msc"));
+        assert!(is_known_elevated_utility("taskschd.msc"));
+        assert!(is_known_elevated_utility("wf.msc"));
         assert!(!is_known_elevated_utility("notepad"));
         assert!(!is_known_elevated_utility("calc"));
+        assert!(!is_known_elevated_utility("ncpa.cpl"));
     }
 
     #[test]
@@ -432,18 +575,63 @@ mod tests {
 
     #[test]
     fn test_builtin_system_commands() {
-        let builtins = get_builtin_system_commands();
+        let builtins = get_windows_builtin_commands();
         assert!(!builtins.is_empty());
+        assert!(builtins.iter().any(|item| item.name == "ncpa.cpl" && item.description.as_deref() == Some("Conexões de Rede")));
+        assert!(builtins.iter().any(|item| item.name == "sysdm.cpl"));
+        assert!(builtins.iter().any(|item| item.name == "services.msc" && item.is_elevated_required));
+        assert!(builtins.iter().any(|item| item.name == "taskschd.msc" && item.is_elevated_required));
+        assert!(builtins.iter().any(|item| item.name == "wf.msc" && item.is_elevated_required));
+        assert!(builtins.iter().any(|item| item.name == "certmgr.msc"));
         assert!(builtins.iter().any(|item| item.name == "notepad"));
         assert!(builtins.iter().any(|item| item.name == "calc"));
         assert!(builtins.iter().any(|item| item.name == "wt"));
         assert!(builtins.iter().any(|item| item.name == "regedit" && item.is_elevated_required));
+        assert!(builtins.iter().all(|item| item.description.as_deref().map(|d| !d.is_empty()).unwrap_or(false)));
+    }
+
+    #[test]
+    fn test_filter_linux_commands_in_path() {
+        let tmp = std::env::temp_dir().join(format!("tb_sys_cmd_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+
+        let ok_bin = tmp.join("htop");
+        std::fs::write(&ok_bin, "#!/bin/sh\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = std::fs::metadata(&ok_bin).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&ok_bin, perms).unwrap();
+
+            let non_exec = tmp.join("pavucontrol");
+            std::fs::write(&non_exec, "not executable").unwrap();
+            let mut ne_perms = std::fs::metadata(&non_exec).unwrap().permissions();
+            ne_perms.set_mode(0o644);
+            std::fs::set_permissions(&non_exec, ne_perms).unwrap();
+        }
+
+        let candidates = [
+            ("htop", "Monitor de Processos no Terminal"),
+            ("pavucontrol", "Controle de Volume"),
+            ("inexistente-xyz", "Não existe"),
+        ];
+        let found = filter_commands_in_path(&candidates, &[tmp.clone()]);
+        assert_eq!(found.len(), if cfg!(unix) { 1 } else { 2 });
+        assert_eq!(found[0].name, "htop");
+        assert_eq!(found[0].description.as_deref(), Some("Monitor de Processos no Terminal"));
+        assert!(!found[0].is_elevated_required);
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
     fn test_scan_optimized_system_commands() {
         let items = scan_optimized_system_commands();
-        assert!(!items.is_empty());
+        #[cfg(windows)]
         assert!(items.iter().any(|item| item.name.to_lowercase() == "notepad"));
+        #[cfg(not(windows))]
+        assert!(!items.iter().any(|item| item.name.to_lowercase() == "notepad"));
     }
 }

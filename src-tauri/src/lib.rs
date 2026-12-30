@@ -457,6 +457,7 @@ pub fn run() {
             executor::list_plugins,
             executor::open_plugin_folder,
             system_commands::list_system_commands,
+            system_commands::list_builtin_system_commands,
             system_commands::refresh_system_commands,
             history::list_history,
             history::clear_history,

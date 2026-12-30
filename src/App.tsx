@@ -7,6 +7,7 @@ import { useHistory } from "./hooks/useHistory";
 import { useTheme } from "./hooks/useTheme";
 import { TitleBar } from "./components/TitleBar";
 import { CommandList } from "./components/CommandList";
+import { SystemCommandList } from "./components/SystemCommandList";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { AddCommandModal } from "./components/AddCommandModal";
 import { SettingsModal } from "./components/SettingsModal";
@@ -15,7 +16,7 @@ import { FeedbackModal } from "./components/FeedbackModal";
 import "./styles/global.css";
 
 type ToastKind = "success" | "error" | "info";
-type Tab = "all" | "favorites" | "plugin" | "link" | "application" | "clipboard" | "script" | "history";
+type Tab = "all" | "favorites" | "plugin" | "link" | "application" | "clipboard" | "script" | "history" | "system";
 
 interface Toast {
   id: number;
@@ -32,6 +33,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "clipboard",   label: "Snippets" },
   { id: "script",      label: "Scripts" },
   { id: "history",     label: "Histórico" },
+  { id: "system",      label: "Sistema" },
 ];
 
 function scoreCommand(name: string, entry: CommandEntry, query: string): number {
@@ -236,6 +238,7 @@ export default function App() {
   }, [push]);
 
   const [systemCommands, setSystemCommands] = useState<import("./lib/api").SystemCommandItem[]>([]);
+  const [builtinSystemCommands, setBuiltinSystemCommands] = useState<import("./lib/api").SystemCommandItem[]>([]);
   const [enableSystemCommands, setEnableSystemCommands] = useState<boolean>(() => {
     const saved = localStorage.getItem("toolbox_enable_system_commands");
     return saved !== null ? saved === "true" : true;
@@ -255,6 +258,23 @@ export default function App() {
       });
     }
   }, [enableSystemCommands]);
+
+  useEffect(() => {
+    api.listBuiltinSystemCommands().then((list) => {
+      if (Array.isArray(list)) setBuiltinSystemCommands(list);
+    }).catch((e) => {
+      console.warn("Falha ao carregar catálogo curado de sistema:", e);
+    });
+  }, []);
+
+  const filteredSystemCommands = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return builtinSystemCommands;
+    return builtinSystemCommands.filter((item) =>
+      item.name.toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q)
+    );
+  }, [builtinSystemCommands, query]);
 
   // ── Lista filtrada e ordenada por relevância + tab ───────────
   const filtered = useMemo<import("./components/CommandList").ListItemTuple[]>(() => {
@@ -342,8 +362,9 @@ export default function App() {
   }, [query, tab]);
 
   useEffect(() => {
-    setActiveIndex((i) => (filtered.length === 0 ? 0 : Math.min(i, filtered.length - 1)));
-  }, [filtered.length]);
+    const currentLen = tab === "system" ? filteredSystemCommands.length : filtered.length;
+    setActiveIndex((i) => (currentLen === 0 ? 0 : Math.min(i, currentLen - 1)));
+  }, [filtered.length, filteredSystemCommands.length, tab]);
 
   // ───── execute ─────
   const execute = useCallback(async (name: string, options?: { run_as_admin?: boolean; copy_link?: boolean; args?: string }) => {
@@ -420,11 +441,19 @@ export default function App() {
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIndex((i) => Math.min(filtered.length - 1, i + 1));
+        const maxLen = tab === "system" ? filteredSystemCommands.length : filtered.length;
+        setActiveIndex((i) => Math.min(Math.max(0, maxLen - 1), i + 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setActiveIndex((i) => Math.max(0, i - 1));
       } else if (e.key === "Enter") {
+        if (tab === "system") {
+          if (filteredSystemCommands.length > 0 && activeIndex >= 0 && activeIndex < filteredSystemCommands.length) {
+            e.preventDefault();
+            execute(filteredSystemCommands[activeIndex].name, { run_as_admin: Boolean(e.ctrlKey) });
+          }
+          return;
+        }
         if (filtered.length > 0 && activeIndex >= 0 && activeIndex < filtered.length) {
           e.preventDefault();
           const [cmdName, cmdEntry] = filtered[activeIndex];
@@ -445,13 +474,20 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [filtered, activeIndex, showAdd, showSettings, execute, focusInput]);
+  }, [filtered, filteredSystemCommands, tab, activeIndex, showAdd, showSettings, execute, focusInput]);
 
   // Enter no input
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       if (tab === "history") return;
       const isCtrl = Boolean(e.ctrlKey);
+      if (tab === "system") {
+        if (filteredSystemCommands.length > 0 && activeIndex >= 0 && activeIndex < filteredSystemCommands.length) {
+          e.preventDefault();
+          execute(filteredSystemCommands[activeIndex].name, { run_as_admin: isCtrl });
+        }
+        return;
+      }
       if (filtered.length > 0 && activeIndex >= 0 && activeIndex < filtered.length) {
         e.preventDefault();
         const [cmdName, cmdEntry] = filtered[activeIndex];
@@ -472,7 +508,8 @@ export default function App() {
       }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActiveIndex((i) => Math.min(filtered.length - 1, i + 1));
+      const maxLen = tab === "system" ? filteredSystemCommands.length : filtered.length;
+      setActiveIndex((i) => Math.min(Math.max(0, maxLen - 1), i + 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => Math.max(0, i - 1));
@@ -678,7 +715,10 @@ export default function App() {
           className="app__search-input"
           placeholder="Digite um comando e pressione Enter..."
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setTab("all"); }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (tab !== "system") setTab("all");
+          }}
           onKeyDown={handleInputKeyDown}
           autoFocus
           autoComplete="off"
@@ -709,6 +749,17 @@ export default function App() {
             history={history}
             onSelect={execute}
             onClear={clearHistory}
+          />
+        ) : tab === "system" ? (
+          <SystemCommandList
+            items={filteredSystemCommands}
+            activeIndex={activeIndex}
+            onSelect={(name) => execute(name)}
+            emptyMessage={
+              query
+                ? `Nenhum utilitário encontrado para "${query}".`
+                : "Nenhum utilitário do sistema disponível."
+            }
           />
         ) : filtered.length === 0 ? (
           <div className="app__empty">
@@ -758,9 +809,11 @@ export default function App() {
       {/* ── Barra de Atalhos / Dicas de Ação (Action Hints) ── */}
       <footer className="app__action-hints" aria-label="Atalhos de teclado disponíveis">
         {(() => {
-          const activeEntry = filtered[activeIndex]?.[1];
+          const activeEntry = tab === "system" ? undefined : filtered[activeIndex]?.[1];
           const primaryLabel =
-            activeEntry?.type === "link"
+            tab === "system"
+              ? "Abrir"
+              : activeEntry?.type === "link"
               ? "Abrir link"
               : activeEntry?.type === "clipboard"
                 ? "Copiar"

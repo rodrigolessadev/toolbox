@@ -216,6 +216,7 @@ export const api = {
       args: options?.args,
     }),
   listSystemCommands: () => invoke<SystemCommandItem[]>("list_system_commands"),
+  listBuiltinSystemCommands: () => invoke<SystemCommandItem[]>("list_builtin_system_commands"),
   refreshSystemCommands: () => invoke<number>("refresh_system_commands"),
 
   listHistory: () => invoke<HistoryEntry[]>("list_history"),
