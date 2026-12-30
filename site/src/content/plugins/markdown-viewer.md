@@ -2,13 +2,13 @@
 id: "markdown-viewer"
 name: "Visualizador de Markdown"
 description: "Visualizador e editor de Markdown com títulos dinâmicos de abas, retenção de sessão (Hot Exit) e suporte a GFM."
-version: "1.19.0"
+version: "1.21.0"
 author: "Rodrigo Lessa"
 language: "python"
 command: "markdown-viewer"
 icon: "file-text"
 tags: ["markdown", "viewer", "editor", "docs", "session", "utilidade"]
-download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.19.0/markdown-viewer.zip"
+download_url: "https://github.com/rodrigolessadev/toolbox-plugins/releases/download/markdown-viewer-1.21.0/markdown-viewer.zip"
 updated_at: "2026-12-30"
 ---
 
@@ -50,17 +50,17 @@ O **Visualizador de Markdown** é um visualizador e editor completo com **CodeMi
 ---
 
 <!-- docs-sync:start -->
-<!-- docs-sync: v1.19.0 -->
+<!-- docs-sync: v1.21.0 -->
 
-## 🆕 Novidades na v1.19.0
+## 🆕 Novidades na v1.21.0
+
+## Visualizador de Markdown v1.21.0
 
 ### Novidades
-- **markdown-viewer (`#385`):** adicionado controle de Zoom (`− | 100% | +`) no canto inferior direito da barra de status e atalho `Ctrl + Scroll` para Editor (CodeMirror 6), Preview Markdown, previews Office (`60%–200%`, passo `10%`) e imagens (`20%–400%`, passo `20%`, sincronizado com `tab.imageZoom`). Clicar no percentual reseta para `100%`; preferência persistida na sessão; controle oculto em abas PDF.
-
-## What's Changed
-* feat(catalog): preencher sha256 dos 8 plugins e exigir no CI by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/388
-* feat(markdown-viewer): adicionar controle de Zoom e Ctrl+Scroll by @rodrigolessadev in https://github.com/rodrigolessadev/toolbox-plugins/pull/389
-
-
-**Full Changelog**: https://github.com/rodrigolessadev/toolbox-plugins/compare/stract-json-2.3.2...markdown-viewer-1.19.0
+- **`Ctrl + Click` em Inserir Imagem:** abre o seletor nativo de imagens (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.ico`, `.svg`).
+  - Se a imagem já estiver dentro da pasta do `.md`, insere o caminho relativo direto em POSIX (`/`).
+  - Se estiver fora, copia automaticamente para `./assets/` (sanitizando o nome e resolvendo colisões com sufixo numérico `-2`, `-3`, ...).
+  - O clique simples mantém a inserção rápida do placeholder.
+- **Imagens relativas no modo Leitor / Split:** resolve caminhos relativos e locais contra a pasta do `.md` via `data:` URI segura (limite de `10 MB`, cache apenas em memória sem gravar `base64` no Hot Exit).
+- **Segurança e visual:** `svg+xml` permitido apenas em `<img src="...">` (sem `<svg>` inline) e estilo responsivo com fallback visual limpo para imagens ausentes.
 <!-- docs-sync:end -->
